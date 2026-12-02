@@ -17,6 +17,23 @@ secrets file, and backups stay on the deployment machine.
 
 ---
 
+## Contents
+
+- [Features](#features)
+- [How the system works](#how-the-system-works)
+- [Evaluator guide](#evaluator-guide)
+- [Privacy and security model](#privacy-and-security-model)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [Tests](#tests)
+- [Project structure](#project-structure)
+- [Known limitations](#known-limitations)
+- [Data ethics](#data-ethics)
+- [Reporting security issues](#reporting-security-issues)
+
+---
+
 ## Features
 
 - **Resident registry** with household heads, purok assignment, search, filters,
@@ -35,6 +52,87 @@ secrets file, and backups stay on the deployment machine.
 - **Backup and restore** tools, including passphrase-sealed monthly collection
   bundles for off-site storage.
 - **Deployment readiness checks** and a re-runnable test suite.
+
+## How the system works
+
+ThreaSense is a classic server-rendered Flask application. The browser talks to
+one Flask process; that process owns the SQLite database and the encryption key.
+There is no external service, worker queue, cloud model, or telemetry endpoint.
+
+```mermaid
+flowchart LR
+    Staff["Barangay staff<br/>Captain / Secretary"] -->|"Browser over LAN or HTTPS"| Flask["Flask application<br/>app.py"]
+    Flask --> Gate["Auth, CSRF, role guard,<br/>login throttle"]
+    Gate --> Routes["Resident, incident, user,<br/>analytics, report routes"]
+    Routes --> ORM["SQLAlchemy models"]
+    ORM --> Crypto["Fernet encryption<br/>for PII fields"]
+    Crypto --> SQLite[("SQLite database<br/>WAL mode")]
+    Routes --> PDF["ReportLab PDF report"]
+    Routes --> CSV["CSV import / export"]
+    Routes --> Forecast["Offline forecasting<br/>forecasting.py"]
+    Forecast --> SQLite
+    Backup["backup.py / collect_bundle.py"] --> SQLite
+    PDF --> Staff
+    CSV --> Staff
+```
+
+### Main components
+
+| File / folder | Responsibility |
+|---|---|
+| `app.py` | Flask app, database models, authentication, RBAC, incident/resident/user routes, CSV handling, PDF report |
+| `forecasting.py` | Offline scikit-learn forecaster with rolling-origin backtest and rule-based fallback |
+| `threasecrets.py` | Resolves `SECRET_KEY` and `ENCRYPTION_KEY`; generates a protected `secrets.env` on first run |
+| `backup.py` | Consistent SQLite snapshots using SQLite's backup API |
+| `collect_bundle.py` | Passphrase-sealed monthly collection bundle (database + optional secrets) |
+| `decrypt_export.py` | Restores a bundle and exports readable CSV |
+| `preflight_deploy.py` | Read-only deployment readiness checks |
+| `templates/` | Jinja2 pages for dashboard, residents, incidents, users, audit, reports |
+| `static/` | CSS, JavaScript, icons, logos, and vendored frontend libraries |
+
+### Request pipeline
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant F as Flask
+    participant G as Session + CSRF + role guard
+    participant D as SQLite
+    B->>F: POST /incidents/add
+    F->>G: Check session, CSRF token, Captain/Secretary role
+    G-->>F: Allowed
+    F->>D: Encrypt PII fields and INSERT
+    D-->>F: New row ID
+    F-->>B: 302 redirect to /incidents/view/<encrypted-token>
+```
+
+Record URLs use an encrypted token, not a raw database ID. The server decrypts
+the token, looks up the record, and returns `404` for invalid or tampered tokens.
+
+### Roles
+
+| Capability | Captain | Secretary |
+|---|---|---|
+| View dashboard, residents, incidents, analytics | Yes | Yes |
+| Add and edit residents and incidents | Yes | Yes |
+| Export CSV and generate the PDF report | Yes | Yes |
+| Manage users, reset passwords, deactivate users | Yes | No |
+| View the audit log | Yes | No |
+| Deactivate residents | Yes | No |
+| Change the barangay report identity | Environment config | Environment config |
+
+### What is encrypted
+
+The following fields are stored through a Fernet-encrypted column type:
+
+- Resident full name, address, and contact number.
+- Incident complainant, respondent, complainant address, complainant contact,
+  respondent address, and location.
+- Household-head names and other free-text personal fields.
+
+Passwords are one-way hashes, not encrypted values. Audit metadata such as the
+action, timestamp, IP address, and record code remains searchable in plaintext so
+the audit trail stays useful.
 
 ## Privacy and security model
 
@@ -101,6 +199,158 @@ SQLite and the in-process login throttle assume **one application process**.
 Do not scale horizontally without moving sessions and the database to shared
 services.
 
+## Evaluator guide
+
+This section is for IT evaluators, instructors, or panel members who need to see
+the system working. **Do not use production resident data or production
+passwords for an evaluation.**
+
+### Option 1 — hosted demo
+
+If the project owner provided a hosted demo URL and accounts, use those.
+Credentials are intentionally **not stored in this public repository**. The
+hosted instance should contain synthetic demo data only. Ask the owner to rotate
+or destroy the demo after the evaluation.
+
+### Option 2 — run locally with synthetic data
+
+Prerequisites: Python 3.11+, `pip`, and a modern browser.
+
+```bash
+git clone https://github.com/Mangostic-dev/ThreaSense-Public.git
+cd ThreaSense-Public
+python -m venv .venv
+```
+
+Activate the environment:
+
+```bat
+REM Windows Command Prompt
+.venv\Scripts\activate
+```
+
+```powershell
+# Windows PowerShell
+.venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Install and start:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Enable the synthetic demo dataset **on a fresh installation**:
+
+```powershell
+# Windows PowerShell
+$env:THREASENSE_SEED_DEMO = "1"
+python app.py
+```
+
+```bat
+REM Windows Command Prompt
+set THREASENSE_SEED_DEMO=1
+python app.py
+```
+
+```bash
+# macOS / Linux
+export THREASENSE_SEED_DEMO=1
+python app.py
+```
+
+Open <http://localhost:5000>.
+
+On a fresh database, the console prints random passwords for `admin` (Captain)
+and `secretary` (Secretary) **once**. Copy them before closing the console.
+
+To choose your own evaluation passwords instead, set both variables **before
+the first start**:
+
+```powershell
+$env:THREASENSE_ADMIN_PASSWORD = "your-own-evaluation-password"
+$env:THREASENSE_SECRETARY_PASSWORD = "your-own-evaluation-password"
+$env:THREASENSE_SEED_DEMO = "1"
+python app.py
+```
+
+Do not set these variables on a real deployment unless you intend to create the
+initial accounts with those values. Once the database exists, changing the
+variables does not change existing passwords.
+
+The demo dataset contains **30 synthetic residents and 28 synthetic incidents**.
+It is created only when `THREASENSE_SEED_DEMO=1` and the resident/incident
+tables are empty. It is not real barangay data.
+
+### Suggested 15–20 minute walkthrough
+
+1. **Sign in as Captain** using `admin` and the password printed by the console.
+2. **Dashboard.** Review the KPI cards, recent incidents, purok breakdown,
+  30-day threat indicator, and forecast card. If the forecast shows the
+  rule-based fallback, that is expected when monthly history is short.
+3. **Residents.** Search for a resident, open the profile, add a new resident,
+  assign a household head, and try invalid input such as a blank name, a future
+  birthday, or a contact number that is too short.
+4. **Incidents.** File a new incident. Note the automatic blotter number, change
+  its status, and open the detail page. Confirm the URL contains an encrypted
+  token rather than a sequential database ID.
+5. **Analytics.** Filter by purok, review the charts, and download the PDF
+  report. Check the cover identity, executive summary, purok tables,
+  recommendations, and sign-off pages.
+6. **Users and audit.** As Captain, create a Secretary account, change a
+  password, deactivate a user, and open the Audit page to confirm the actions
+  were recorded.
+7. **Role check.** Sign out and sign in as Secretary. Confirm that Users, Audit,
+  user deactivation, and resident deactivation are unavailable or rejected.
+8. **CSV.** Export residents and incidents, inspect the headers, and re-import a
+  small CSV file.
+9. **Persistence.** Stop and restart the application. Confirm that the records
+  are still present.
+10. **Offline check.** Open the browser developer tools, switch to the Network
+    tab, and confirm the page loads without requests to external domains.
+
+### What evaluators should verify
+
+- [ ] Login works, and first-run passwords are random rather than hard-coded.
+- [ ] Dashboard, analytics, and the forecast card render.
+- [ ] Resident and incident create/edit/view flows work.
+- [ ] Validation rejects blank names, invalid dates, and short passwords.
+- [ ] Secretary cannot reach Captain-only routes such as Users and Audit.
+- [ ] CSRF protection rejects missing or forged tokens.
+- [ ] The PDF report generates and downloads.
+- [ ] CSV export/import round-trips correctly.
+- [ ] Audit log records sign-in, data changes, exports, and report generation.
+- [ ] The app works without an internet connection.
+- [ ] Personal fields are not readable as plaintext in the SQLite file.
+- [ ] Restarting the app preserves the records.
+- [ ] The repository contains no real resident records, credentials, or client seal.
+
+### Optional: inspect encryption at rest
+
+After creating a resident, inspect the raw SQLite values:
+
+```bash
+python -c "import sqlite3; c=sqlite3.connect('instance/threaSense.db'); print(c.execute('select code, full_name, contact from resident limit 3').fetchall())"
+```
+
+The `full_name` and `contact` values should appear as encrypted tokens, not
+readable text. The application decrypts them only inside the authenticated
+process.
+
+### Evaluation notes
+
+- The public repository uses neutral placeholder values for the barangay
+  identity and seal. A real deployment must set its own.
+- Hosted demo credentials, if any, are provided separately by the project owner
+  and are deliberately excluded from this repository.
+- See [Known limitations](#known-limitations) for operational constraints.
+
 ## Configuration
 
 Every setting has a safe default. The most useful variables are:
@@ -138,6 +388,10 @@ python bundle_test.py
 python preflight_deploy.py --strict
 ```
 
+`preflight_deploy.py --strict` is a production readiness gate. It deliberately
+flags demo data, so run it against a clean production install, not an evaluator
+demo database.
+
 ## Project structure
 
 ```text
@@ -161,6 +415,24 @@ python preflight_deploy.py --strict
 ├── MODEL_CARD.md           # Forecasting model documentation
 └── SYSTEM_OBJECTIVES.md    # Requirements-to-implementation mapping
 ```
+
+## Known limitations
+
+- **Single process.** SQLite and the in-process login throttle assume one
+  application process on one machine. Do not run multiple workers or multiple
+  replicas against the same database.
+- **Advisory forecasting.** The forecast estimates incident pressure from
+  limited monthly history. It is not causal analysis, and it falls back to a
+  rule-based indicator when the sample is too small.
+- **No forced first-login rotation.** The console prints random first-run
+  passwords once; the operator must change them after signing in.
+- **Placeholder identity.** The public repository ships a neutral barangay name
+  and placeholder seal. Real deployments must configure their own identity and
+  replace the placeholder seal.
+- **SQLite backups.** Backups are plain SQLite files unless the operator seals
+  them with `collect_bundle.py` or stores them on an encrypted volume.
+- **Demo data is synthetic.** The optional demo dataset is for training and
+  evaluation only, not a real barangay baseline.
 
 ## Data ethics
 
