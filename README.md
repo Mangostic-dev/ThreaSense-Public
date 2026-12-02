@@ -24,7 +24,7 @@ secrets file, and backups stay on the deployment machine.
 - [Evaluator guide](#evaluator-guide)
 - [Privacy and security model](#privacy-and-security-model)
 - [Tech stack](#tech-stack)
-- [Quick start](#quick-start)
+- [Quick start](#quick-start-windows)
 - [Configuration](#configuration)
 - [Tests](#tests)
 - [Project structure](#project-structure)
@@ -214,38 +214,8 @@ or destroy the demo after the evaluation.
 
 ### Option 2 — run locally with synthetic data
 
-Prerequisites: Python 3.11+, `pip`, and a modern browser.
-
-```bash
-git clone https://github.com/Mangostic-dev/ThreaSense-Public.git
-cd ThreaSense-Public
-python -m venv .venv
-```
-
-Activate the environment:
-
-```bat
-REM Windows Command Prompt
-.venv\Scripts\activate
-```
-
-```powershell
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-```
-
-```bash
-# macOS / Linux
-source .venv/bin/activate
-```
-
-Install and start:
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-Enable the synthetic demo dataset **on a fresh installation**:
+Follow [Quick start](#quick-start-windows) to install and start the app, but
+turn on the synthetic demo dataset **before the first launch**:
 
 ```powershell
 # Windows PowerShell
@@ -265,10 +235,9 @@ export THREASENSE_SEED_DEMO=1
 python app.py
 ```
 
-Open <http://localhost:5000>.
-
-On a fresh database, the console prints random passwords for `admin` (Captain)
-and `secretary` (Secretary) **once**. Copy them before closing the console.
+Open <http://localhost:5000>. On a fresh database the console prints random
+passwords for `admin` (Captain) and `secretary` (Secretary) **once**. Copy them
+before closing the console.
 
 To choose your own evaluation passwords instead, set both variables **before
 the first start**:
@@ -316,6 +285,10 @@ tables are empty. It is not real barangay data.
     tab, and confirm the page loads without requests to external domains.
 
 ### What evaluators should verify
+
+The checklist below is the short version. For the formal UAT script, ISO/IEC
+25010:2023 instrument, and Technology Acceptance Model questionnaire, see
+[SYSTEM_OBJECTIVES.md](SYSTEM_OBJECTIVES.md).
 
 - [ ] Login works, and first-run passwords are random rather than hard-coded.
 - [ ] Dashboard, analytics, and the forecast card render.

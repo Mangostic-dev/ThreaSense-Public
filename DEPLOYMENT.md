@@ -244,7 +244,7 @@ schtasks /Create /TN "ThreaSense Backup" /SC DAILY /ST 20:00 /RU SYSTEM ^
   /TR "C:\ThreaSense\run_backup.bat"
 ```
 
-where `run_backup.bat` contains:
+Create a file named `run_backup.bat` in the install folder containing:
 
 ```bat
 @echo off

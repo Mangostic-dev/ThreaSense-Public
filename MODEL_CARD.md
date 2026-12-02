@@ -348,7 +348,7 @@ In those cases, use the rule-based 30-day indicator and field reports instead.
 ## 11. Reproduction
 
 ```bat
-cd ThreaSense
+cd ThreaSense-Public
 python forecasting_test.py --verbose
 python smoke_test.py --verbose
 python security_test.py --verbose

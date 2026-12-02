@@ -40,8 +40,6 @@ COPY_DB = TMP_DIR / "threaSense.db"
 
 
 def copy_database(src: Path, dst: Path) -> None:
-    if not src.exists():
-        raise SystemExit(f"[smoke] Database not found: {src}")
     src_con = sqlite3.connect(str(src))
     try:
         dst_con = sqlite3.connect(str(dst))
@@ -51,9 +49,6 @@ def copy_database(src: Path, dst: Path) -> None:
             dst_con.close()
     finally:
         src_con.close()
-
-
-copy_database(SOURCE_DB, COPY_DB)
 
 
 def reset_test_accounts(db_path: Path) -> None:
@@ -66,7 +61,7 @@ def reset_test_accounts(db_path: Path) -> None:
     from werkzeug.security import generate_password_hash
     con = sqlite3.connect(str(db_path))
     try:
-        for username, password in (("admin", "admin123"), ("secretary", "sec123")):
+        for username, password in (("admin", "admin12345"), ("secretary", "sec1234567")):
             con.execute(
                 "UPDATE user SET password = ?, auth_version = auth_version + 1 "
                 "WHERE username = ?",
@@ -77,17 +72,49 @@ def reset_test_accounts(db_path: Path) -> None:
         con.close()
 
 
-reset_test_accounts(COPY_DB)
+def find_secrets_file() -> Path | None:
+    """Locate the secrets file that matches the source database, if any."""
+    explicit = os.environ.get("THREASENSE_SECRETS_FILE")
+    if explicit:
+        candidate = Path(explicit).expanduser()
+        if candidate.exists():
+            return candidate
+    programdata = os.environ.get("PROGRAMDATA")
+    if programdata:
+        candidate = Path(programdata) / "ThreaSense" / "secrets.env"
+        if candidate.exists():
+            return candidate
+    candidate = BASE_DIR / "instance" / "secrets.env"
+    if candidate.exists():
+        return candidate
+    return None
+
+
+if SOURCE_DB.exists():
+    copy_database(SOURCE_DB, COPY_DB)
+    reset_test_accounts(COPY_DB)
+    secrets_file = find_secrets_file()
+    if secrets_file:
+        shutil.copy2(secrets_file, TMP_DIR / "secrets.env")
+        print(f"[smoke] Secrets : {secrets_file}")
+    else:
+        print("[smoke] Secrets : none found; a fresh key will be generated")
+else:
+    # No local instance database: init_db() creates and seeds a demo database.
+    sqlite3.connect(str(COPY_DB)).close()
+    print("[smoke] Database: none found; creating a synthetic demo database")
 
 os.environ["THREASENSE_DB_PATH"] = str(COPY_DB)
 os.environ["THREASENSE_INSTANCE_DIR"] = str(TMP_DIR)
 os.environ.pop("THREASENSE_HTTPS", None)
+if (TMP_DIR / "secrets.env").exists():
+    os.environ["THREASENSE_SECRETS_FILE"] = str(TMP_DIR / "secrets.env")
 
 # The copied live database already contains the admin/secretary accounts this
 # suite signs in with. If a fresh database has to be seeded instead, supply the
 # same legacy test credentials so the existing functional checks still apply.
-os.environ.setdefault("THREASENSE_ADMIN_PASSWORD", "admin123")
-os.environ.setdefault("THREASENSE_SECRETARY_PASSWORD", "sec123")
+os.environ.setdefault("THREASENSE_ADMIN_PASSWORD", "admin12345")
+os.environ.setdefault("THREASENSE_SECRETARY_PASSWORD", "sec1234567")
 # Only relevant when there is no live database to copy: a fresh install is
 # seeded with demo records so the functional checks have data to exercise.
 os.environ.setdefault("THREASENSE_SEED_DEMO", "1")
@@ -243,7 +270,7 @@ except Exception:
     _out.write(traceback.format_exc(limit=3))
 _out_text = _out.getvalue()
 check("encryption self-check runs at startup", _startup_ok, _out_text.strip()[:160])
-check("startup warns about default passwords", "default password" in _out_text.lower(),
+check("startup does not flag the strong test passwords", "default password" not in _out_text.lower(),
       _out_text.strip()[:160])
 
 # And prove the key does decrypt real records when a context IS available.
@@ -320,7 +347,7 @@ bad_json = login_json(enable_csrf(app.test_client()), "admin", "definitely-wrong
 check("wrong password returns 401 JSON for XHR", bad_json.status_code == 401, f"HTTP {bad_json.status_code}")
 
 captain = enable_csrf(app.test_client())
-resp = login_json(captain, "admin", "admin123")
+resp = login_json(captain, "admin", "admin12345")
 body = resp.get_json(silent=True) or {}
 check("admin login via XHR returns ok", resp.status_code == 200 and body.get("ok") is True,
       f"HTTP {resp.status_code}, body={body}")
@@ -332,7 +359,7 @@ check("session cookie is SameSite=Lax", "SameSite=Lax" in set_cookie)
 ok_response(captain.get("/dashboard"), 200, "admin dashboard after login", require_html=True)
 
 secretary_client = enable_csrf(app.test_client())
-resp = login(secretary_client, "secretary", "sec123")
+resp = login(secretary_client, "secretary", "sec1234567")
 check("secretary login redirects to dashboard", redirects_to(resp, "/dashboard"),
       f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
 ok_response(secretary_client.get("/dashboard"), 200, "secretary dashboard after login", require_html=True)
@@ -626,7 +653,7 @@ for label, path in [
 resp = secretary_client.post(
     "/users/add",
     data={"username": "smoke_forbidden_user", "password": "x" * 10,
-          "role": "secretary", "full_name": "Forbidden", "confirm_password": "sec123"},
+          "role": "secretary", "full_name": "Forbidden", "confirm_password": "sec1234567"},
     follow_redirects=False,
 )
 record(redirects_to(resp, "/dashboard"), "secretary cannot POST /users/add",
@@ -636,12 +663,12 @@ with app.app_context():
 check("forbidden user was not created", not forbidden_created)
 
 resp = secretary_client.post(f"/users/deactivate/{admin_token}",
-                             data={"confirm_password": "sec123"}, follow_redirects=False)
+                             data={"confirm_password": "sec1234567"}, follow_redirects=False)
 record(redirects_to(resp, "/dashboard"), "secretary cannot deactivate users",
        f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
 
 resp = secretary_client.post(f"/residents/deactivate/{res_token}",
-                             data={"confirm_password": "sec123"}, follow_redirects=False)
+                             data={"confirm_password": "sec1234567"}, follow_redirects=False)
 record(redirects_to(resp, "/dashboard"), "secretary cannot deactivate residents",
        f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
 with app.app_context():
@@ -1000,7 +1027,7 @@ with app.app_context():
 resp = captain.post("/users/add", data={
     "username": "smoke_user", "full_name": "Smoke User",
     "role": "secretary", "password": "smokepass123",
-    "confirm_password": "admin123",
+    "confirm_password": "admin12345",
 }, follow_redirects=False)
 check("add user with correct captain password succeeds", redirects_to(resp, "/users"),
       f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
@@ -1014,13 +1041,13 @@ with app.app_context():
 
 resp = captain.post("/users/add", data={
     "username": "smoke_user", "full_name": "Duplicate",
-    "role": "secretary", "password": "smokepass123", "confirm_password": "admin123",
+    "role": "secretary", "password": "smokepass123", "confirm_password": "admin12345",
 }, follow_redirects=False)
 check("duplicate username rejected", resp.status_code == 200, f"HTTP {resp.status_code}")
 
 resp = captain.post(f"/users/edit/{smoke_user_token}", data={
     "username": "smoke_user", "full_name": "Smoke User Renamed",
-    "role": "secretary", "new_password": "newsmokepass", "confirm_password": "admin123",
+    "role": "secretary", "new_password": "newsmokepass", "confirm_password": "admin12345",
 }, follow_redirects=False)
 check("edit user succeeds", redirects_to(resp, "/users"),
       f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
@@ -1029,7 +1056,7 @@ with app.app_context():
 
 resp = captain.post(f"/users/edit/{smoke_user_token}", data={
     "username": "smoke_user", "full_name": "Smoke User Renamed",
-    "role": "secretary", "new_password": "123", "confirm_password": "admin123",
+    "role": "secretary", "new_password": "123", "confirm_password": "admin12345",
 }, follow_redirects=False)
 check("short new password rejected", resp.status_code == 200, f"HTTP {resp.status_code}")
 
@@ -1040,7 +1067,7 @@ check("newly created account can log in", redirects_to(resp, "/dashboard"),
       f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
 
 # Self-deactivation blocked
-resp = captain.post(f"/users/deactivate/{admin_token}", data={"confirm_password": "admin123"},
+resp = captain.post(f"/users/deactivate/{admin_token}", data={"confirm_password": "admin12345"},
                     follow_redirects=False)
 record(redirects_to(resp, "/users"), "captain cannot deactivate own account",
        f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
@@ -1057,7 +1084,7 @@ with app.app_context():
     check("user still active after wrong password", db.session.get(User, smoke_user_id).is_active is True)
 
 resp = captain.post(f"/users/deactivate/{smoke_user_token}",
-                    data={"confirm_password": "admin123"}, follow_redirects=False)
+                    data={"confirm_password": "admin12345"}, follow_redirects=False)
 record(redirects_to(resp, "/users"), "deactivate user with correct password",
        f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
 with app.app_context():
@@ -1082,7 +1109,7 @@ record(redirects_to_resident(resp, head_id),
 with app.app_context():
     check("resident still active after wrong password", db.session.get(Resident, head_id).status == "Active")
 
-resp = captain.post(f"/residents/deactivate/{head_token}", data={"confirm_password": "admin123"},
+resp = captain.post(f"/residents/deactivate/{head_token}", data={"confirm_password": "admin12345"},
                     follow_redirects=False)
 record(redirects_to_resident(resp, head_id),
        "household head with members cannot be deactivated",
@@ -1091,14 +1118,14 @@ with app.app_context():
     check("head still active while members remain",
           db.session.get(Resident, head_id).status == "Active")
 
-resp = captain.post(f"/residents/deactivate/{member_token}", data={"confirm_password": "admin123"},
+resp = captain.post(f"/residents/deactivate/{member_token}", data={"confirm_password": "admin12345"},
                     follow_redirects=False)
 record(redirects_to(resp, "/residents"), "household member deactivation succeeds",
        f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
 with app.app_context():
     check("member marked Inactive", db.session.get(Resident, member_id).status == "Inactive")
 
-resp = captain.post(f"/residents/deactivate/{head_token}", data={"confirm_password": "admin123"},
+resp = captain.post(f"/residents/deactivate/{head_token}", data={"confirm_password": "admin12345"},
                     follow_redirects=False)
 record(redirects_to(resp, "/residents"), "resident deactivation succeeds once members are inactive",
        f"HTTP {resp.status_code} -> {resp.headers.get('Location')}")
@@ -1167,7 +1194,7 @@ area("code-level risk checks")
 # 1. Role value is not validated server-side.
 resp = captain.post("/users/add", data={
     "username": "smoke_role_probe", "full_name": "Role Probe",
-    "role": "superadmin", "password": "probepass123", "confirm_password": "admin123",
+    "role": "superadmin", "password": "probepass123", "confirm_password": "admin12345",
 }, follow_redirects=False)
 with app.app_context():
     probe = User.query.filter_by(username="smoke_role_probe").first()
@@ -1179,7 +1206,7 @@ with app.app_context():
 # 2. Password policy on account creation.
 resp = captain.post("/users/add", data={
     "username": "smoke_weak_pw", "full_name": "Weak Password",
-    "role": "secretary", "password": "1", "confirm_password": "admin123",
+    "role": "secretary", "password": "1", "confirm_password": "admin12345",
 }, follow_redirects=False)
 with app.app_context():
     weak = User.query.filter_by(username="smoke_weak_pw").first()
@@ -1192,7 +1219,7 @@ with app.app_context():
 form_html = captain.get("/incidents/add").data.decode("utf-8", "ignore")
 check("POST forms include a CSRF token", 'name="csrf_token"' in form_html)
 raw = app.test_client()
-resp = raw.post("/", data={"username": "admin", "password": "admin123"},
+resp = raw.post("/", data={"username": "admin", "password": "admin12345"},
                 follow_redirects=False)
 check("POST without a CSRF token is rejected",
       resp.status_code in (301, 302, 303) and not redirects_to(resp, "/dashboard"),
@@ -1201,7 +1228,9 @@ check("POST without a CSRF token is rejected",
 # 4. Resident export ordering: verify the actual CSV, not the SQL order.
 resp = captain.get("/residents/export")
 exported_rows = list(csv.DictReader(io.StringIO(resp.data.decode("utf-8", "ignore"))))
-exported_names = [r.get("Full Name", "") for r in exported_rows]
+# csv_cell() prefixes formula-leading names with an apostrophe; strip it before
+# checking alphabetical order so the CSV-injection guard does not fail the test.
+exported_names = [r.get("Full Name", "").lstrip("'") for r in exported_rows]
 check("resident CSV export is alphabetically sorted",
       exported_names == sorted(exported_names, key=str.casefold),
       f"{len(exported_names)} rows")
