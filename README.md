@@ -371,8 +371,10 @@ Every setting has a safe default. The most useful variables are:
 | `THREASENSE_MIN_PASSWORD_LENGTH` | `10` | Minimum password length |
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for the full list, backup/restore procedure,
-and hardening steps. A starter environment file is available at
-[.env.example](.env.example).
+and hardening steps. A reference list of variable names is available at
+[.env.example](.env.example). That file contains placeholders only; ThreaSense
+reads OS environment variables and does **not** auto-load a `.env` file.
+Never commit a filled-in `.env` or a real `secrets.env`.
 
 ## Tests
 
