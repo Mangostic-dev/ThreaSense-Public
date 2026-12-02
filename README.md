@@ -14,6 +14,7 @@ secrets file, and backups stay on the deployment machine.
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-encrypted%20PII-003B57?logo=sqlite&logoColor=white)
+![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
 ---
 
@@ -31,6 +32,7 @@ secrets file, and backups stay on the deployment machine.
 - [Known limitations](#known-limitations)
 - [Data ethics](#data-ethics)
 - [Reporting security issues](#reporting-security-issues)
+- [License](#license)
 
 ---
 
@@ -424,3 +426,10 @@ Philippine Data Privacy Act (RA 10173). Deployments should:
 
 Please do not open a public issue for a suspected vulnerability. See
 [SECURITY.md](SECURITY.md) for the reporting process.
+
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for the
+full text.
+
+Copyright 2026 Mangostic-dev.
