@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% from '_severity_guide.html' import severity_help_button, severity_modal %}
+{% block title %}{% if incident %}Edit Incident{% else %}New Incident{% endif %}{% endblock %}
+{% block topbar_title %}<span class="d-inline-flex align-items-center gap-2">{% if incident %}Edit incident{% else %}New incident{% endif %} {{ severity_help_button() }}</span>{% endblock %}
+{% block topbar_subtitle %}Record details for blotter{% endblock %}
+
+{% block content %}
+<form method="POST" class="card ts-beam">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="card-header bg-white d-flex align-items-center justify-content-between">
+    <div class="fw-semibold"><svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-clipboard-check"/></svg>{% if incident %}Update report{% else %}Create report{% endif %}</div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('incidents') }}">Back</a>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label" for="incidentType">Incident type *</label>
+        {% set presets = ['Theft','Assault','Noise Disturbance','Drug-Related','Vandalism','Domestic Violence','Trespassing'] %}
+        {% set it = incident.incident_type if incident else '' %}
+        {% set is_other = it and it not in presets %}
+        <select class="form-select" name="incident_type" id="incidentType" required>
+          <option value="" {% if not it %}selected{% endif %}>Select…</option>
+          {% for t in presets %}
+            <option value="{{ t }}" {% if it==t %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+          <option value="Other" {% if is_other %}selected{% endif %}>Other</option>
+        </select>
+        <div class="mt-2 {% if not is_other %}d-none{% endif %}" id="otherTypeWrap">
+          <label class="form-label" for="otherTypeInput">Specify type *</label>
+          <input class="form-control" name="incident_type_other" id="otherTypeInput"
+                 placeholder="e.g., Illegal parking, Curfew violation"
+                 value="{{ '' if it == 'Other' else it }}" {% if is_other %}required{% endif %}>
+          <div class="form-text">This text will be saved as the incident type.</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="zone">Purok</label>
+        {% set z = incident.zone if incident else '' %}
+        <select class="form-select" name="zone" id="zone">
+          <option value="" {% if not z %}selected{% endif %}>—</option>
+          {% for opt in ['Purok 1','Purok 2','Purok 3','Purok 4','Purok 5','Purok 6'] %}
+            <option value="{{ opt }}" {% if z==opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="incidentDate">Incident date/time</label>
+        <input class="form-control" type="datetime-local" name="incident_date" id="incidentDate"
+               value="{% if incident and incident.incident_date %}{{ incident.incident_date.strftime('%Y-%m-%dT%H:%M') }}{% endif %}">
+      </div>
+
+      <div class="col-md-4">
+        <label class="form-label" for="complainant">Complainant name</label>
+        <input class="form-control" name="complainant" id="complainant" data-suggest="resident" autocomplete="off" placeholder="Start typing a resident name" value="{{ (incident.complainant if incident else '') or '' }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="complainantAge">Complainant age</label>
+        <input class="form-control" type="number" min="0" max="120" step="1" name="complainant_age" id="complainantAge" placeholder="e.g., 34" value="{{ incident.complainant_age if incident and incident.complainant_age is not none else '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="respondent">Respondent name</label>
+        <input class="form-control" name="respondent" id="respondent" data-suggest="resident" autocomplete="off" placeholder="Start typing a resident name" value="{{ (incident.respondent if incident else '') or '' }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label" for="respondentAge">Respondent age</label>
+        <input class="form-control" type="number" min="0" max="120" step="1" name="respondent_age" id="respondentAge" placeholder="e.g., 34" value="{{ incident.respondent_age if incident and incident.respondent_age is not none else '' }}">
+      </div>
+
+      <div class="col-md-8">
+        <label class="form-label" for="complainantAddress">Complainant address</label>
+        <input class="form-control" name="complainant_address" id="complainantAddress" autocomplete="off" placeholder="House/block/lot, street, purok" value="{{ (incident.complainant_address if incident else '') or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="complainantContact">Complainant contact number</label>
+        <input class="form-control" name="complainant_contact" id="complainantContact" autocomplete="off" placeholder="e.g., 09123456789" value="{{ (incident.complainant_contact if incident else '') or '' }}">
+      </div>
+
+      <div class="col-md-8">
+        <label class="form-label" for="respondentAddress">Respondent address</label>
+        <input class="form-control" name="respondent_address" id="respondentAddress" autocomplete="off" placeholder="House/block/lot, street, purok" value="{{ (incident.respondent_address if incident else '') or '' }}">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label" for="responder">Responder / Callsign</label>
+        <input class="form-control" name="responder" id="responder" placeholder="e.g., Bravo 1-01" value="{{ (incident.responder if incident else '') or '' }}">
+        <div class="form-text">Optional. Who responded to the incident.</div>
+      </div>
+
+      <div class="col-md-12">
+        <label class="form-label" for="location">Location</label>
+        <input class="form-control" name="location" id="location" value="{{ (incident.location if incident else '') or '' }}">
+      </div>
+
+      <div class="col-md-4">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <label class="form-label mb-0" for="severitySelect">Severity</label>
+          {{ severity_help_button() }}
+        </div>
+        {% set sv = incident.severity if incident else 'Low' %}
+        <select class="form-select" name="severity" id="severitySelect">
+          {% for opt in ['Low','Medium','High','Critical'] %}
+            <option value="{{ opt }}" {% if sv==opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      {% if incident %}
+      <div class="col-md-4">
+        <label class="form-label" for="status">Status</label>
+        {% set st = incident.status if incident else 'Open' %}
+        <select class="form-select" name="status" id="status">
+          {% for opt in ['Open','Ongoing','Resolved','Closed'] %}
+            <option value="{{ opt }}" {% if st==opt %}selected{% endif %}>{{ opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="col-12">
+        <label class="form-label" for="description">Description</label>
+        <textarea class="form-control" name="description" id="description" rows="4">{{ (incident.description if incident else '') or '' }}</textarea>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer bg-white d-flex justify-content-end gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('incidents') }}">Cancel</a>
+    <button class="btn btn-primary" type="submit">
+      <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-floppy-disk"/></svg>Save
+    </button>
+  </div>
+</form>
+{{ severity_modal(interactive=true) }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var sel = document.getElementById('incidentType');
+  var wrap = document.getElementById('otherTypeWrap');
+  var inp = document.getElementById('otherTypeInput');
+  if (!sel || !wrap || !inp) return;
+  function sync() {
+    var on = sel.value === 'Other';
+    wrap.classList.toggle('d-none', !on);
+    inp.required = on;
+    if (!on) inp.value = '';
+  }
+  sel.addEventListener('change', sync);
+  sync();
+})();
+</script>
+{% endblock %}

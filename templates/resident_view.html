@@ -1,0 +1,325 @@
+﻿{% extends 'base.html' %}
+{% from '_badges.html' import status_badge %}
+{% block title %}{{ r.full_name or 'Resident' }}{% endblock %}
+{% block topbar_title %}Resident profile{% endblock %}
+{% block topbar_subtitle %}View full resident record and household{% endblock %}
+
+{% block content %}
+{% set name_lower = (r.full_name or '')|lower %}
+
+<div class="profile-hero fade-up">
+  <div class="profile-cover"></div>
+  <div class="profile-hero-body">
+    <div class="profile-avatar"><svg class="ts-icon" aria-hidden="true"><use href="#icon-resident"/></svg></div>
+
+    <div class="profile-identity">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <h1 class="profile-name">{{ r.full_name or '—' }}</h1>
+        {% if r.is_household_head %}
+          <span class="badge-soft badge-soft-primary">Household head</span>
+        {% elif household_head %}
+          <span class="badge-soft badge-soft-info">Family member</span>
+        {% endif %}
+        {% if r.status == 'Active' %}
+          <span class="badge-soft badge-soft-success">Active</span>
+        {% else %}
+          <span class="badge-soft badge-soft-muted">Inactive</span>
+        {% endif %}
+      </div>
+      <div class="profile-meta">
+        <span>
+          <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-id-card"/></svg>
+          <span style="font-family:var(--ts-font-mono);font-weight:600;">{{ r.code }}</span>
+        </span>
+        <span>
+          <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-map-location-dot"/></svg>
+          {{ r.purok or 'Purok not set' }}
+        </span>
+        <span>
+          <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-calendar"/></svg>
+          Registered {{ r.created_at|pht('%b %d, %Y') if r.created_at else '—' }}
+        </span>
+        {% if age %}
+        <span>
+          <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-resident"/></svg>
+          {{ age }} years old
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="profile-actions">
+      <a href="{{ url_for('edit_resident', token=enc_id(r.id)) }}" class="btn btn-primary btn-sm">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-pen"/></svg>Edit record
+      </a>
+      {% if session.get('role') == 'captain' and r.status == 'Active' %}
+      <button class="btn btn-outline-danger btn-sm" type="button" onclick="openDeactivate()">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-slash"/></svg>Deactivate
+      </button>
+      {% endif %}
+      <a href="{{ url_for('residents') }}" class="btn btn-outline-secondary btn-sm">Back to list</a>
+    </div>
+  </div>
+</div>
+
+<div class="profile-grid">
+
+  {# ── Left: snapshot + contact ── #}
+  <aside class="profile-aside">
+    <div class="profile-stat-row">
+      <div class="profile-stat">
+        <div class="n">{{ age or '—' }}</div>
+        <div class="l">Age</div>
+      </div>
+      <div class="profile-stat">
+        <div class="n">{{ household_size }}</div>
+        <div class="l">Household</div>
+      </div>
+      <div class="profile-stat">
+        <div class="n">{{ linked|length }}</div>
+        <div class="l">Blotters</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-at"/></svg>
+        Contact &amp; address
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-column gap-3">
+          <div>
+            <div class="fact-label">
+              Contact number
+              <svg class="ts-icon ms-1 text-warning" width="1em" height="1em" role="img" aria-label="Encrypted"><use href="#icon-lock"/></svg>
+            </div>
+            <div class="fact-value ts-mono">{{ r.contact or '—' }}</div>
+          </div>
+          <div>
+            <div class="fact-label">
+              Home address
+              <svg class="ts-icon ms-1 text-warning" width="1em" height="1em" role="img" aria-label="Encrypted"><use href="#icon-lock"/></svg>
+            </div>
+            <div class="fact-value">{{ r.address or '—' }}</div>
+          </div>
+        </div>
+        <div class="ts-warn-panel mt-3" style="font-size:.76rem;padding:.7rem .8rem;">
+          <div class="d-flex align-items-start gap-2">
+            <svg class="ts-icon mt-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-lock"/></svg>
+            <div>Contact details are encrypted at rest and only shown to signed-in staff.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-building-columns"/></svg>
+        Household
+      </div>
+      <div class="card-body">
+        {% if r.is_household_head %}
+          <div class="fact-label">Role in household</div>
+          <div class="fact-value mb-2">Household head</div>
+          <div class="fact-label">Members</div>
+          <div class="fact-value">{{ household_members|length }} registered member{{ 's' if household_members|length != 1 }}</div>
+        {% elif household_head %}
+          <div class="fact-label">Household head</div>
+          <div class="d-flex align-items-center gap-2 mt-2">
+            <span class="ts-avatar"><svg class="ts-icon" aria-hidden="true"><use href="#icon-resident"/></svg></span>
+            <div class="min-w-0">
+              <div class="fw-semibold">{{ household_head.full_name }}</div>
+              <div class="text-muted small">
+                <span style="font-family:var(--ts-font-mono);">{{ household_head.code }}</span>
+                · {{ household_head.purok or '—' }}
+              </div>
+            </div>
+            <a href="{{ url_for('view_resident_profile', token=enc_id(household_head.id)) }}" class="btn btn-sm btn-outline-primary ms-auto">View</a>
+          </div>
+        {% else %}
+          <div class="text-muted small">Not assigned to any household.</div>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+
+  {# ── Right: details, household table, linked blotters ── #}
+  <div class="profile-main">
+    <div class="card">
+      <div class="card-header d-flex align-items-center gap-2">
+        <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-id-card"/></svg>
+        Personal details
+      </div>
+      <div class="card-body">
+        <div class="profile-face">
+          <div class="profile-fact">
+            <div class="fact-label">Birthday</div>
+            <div class="fact-value">{{ r.birthday.strftime('%B %d, %Y') if r.birthday else '—' }}</div>
+          </div>
+          <div class="profile-fact">
+            <div class="fact-label">Age</div>
+            <div class="fact-value">{{ (age|string + ' years old') if age else '—' }}</div>
+          </div>
+          <div class="profile-fact">
+            <div class="fact-label">Gender</div>
+            <div class="fact-value">{{ r.gender or '—' }}</div>
+          </div>
+          <div class="profile-fact">
+            <div class="fact-label">Civil status</div>
+            <div class="fact-value">{{ r.civil_status or '—' }}</div>
+          </div>
+          <div class="profile-fact span-2">
+            <div class="fact-label">Purok</div>
+            <div class="fact-value">{{ r.purok or '—' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-resident"/></svg>
+          Household members
+        </div>
+        {% if r.is_household_head %}
+          <span class="badge-soft badge-soft-primary">{{ household_members|length }} member{{ 's' if household_members|length != 1 }}</span>
+        {% endif %}
+      </div>
+
+      {% if r.is_household_head %}
+        {% if household_members %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle" style="font-size:.84rem;">
+            <thead class="table-light">
+              <tr><th>Member</th><th>Age</th><th>Civil status</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for m in household_members %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="ts-avatar"><svg class="ts-icon" aria-hidden="true"><use href="#icon-resident"/></svg></span>
+                    <div class="min-w-0">
+                      <div class="fw-semibold">{{ m.full_name or '—' }}</div>
+                      <div class="text-muted" style="font-size:.72rem;">{{ m.purok or '—' }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="text-muted">{{ calc_age(m.birthday) if m.birthday else '—' }}</td>
+                <td class="text-muted">{{ m.civil_status or '—' }}</td>
+                <td>
+                  {% if m.status == 'Active' %}
+                    <span class="badge-soft badge-soft-success">Active</span>
+                  {% else %}
+                    <span class="badge-soft badge-soft-muted">Inactive</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <a href="{{ url_for('view_resident_profile', token=enc_id(m.id)) }}" class="btn btn-sm btn-outline-primary">View</a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="ts-empty">
+          <svg class="ts-icon d-block mx-auto mb-2 opacity-25" width="2em" height="2em" aria-hidden="true"><use href="#icon-resident"/></svg>
+          No family members assigned yet.
+          <div class="mt-1" style="font-size:.75rem;">Members can be assigned when adding or editing a resident.</div>
+        </div>
+        {% endif %}
+      {% else %}
+        <div class="ts-empty">This resident is registered as a family member, not a household head.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-2">
+          <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-clipboard-list"/></svg>
+          Linked incidents
+        </div>
+        <span class="badge-soft badge-soft-muted">{{ linked|length }}</span>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover mb-0 align-middle" style="font-size:.82rem;">
+            <thead class="table-light">
+              <tr><th>Blotter</th><th>Type</th><th>Role</th><th>Status</th><th>Date</th><th></th></tr>
+            </thead>
+            <tbody>
+              {% for inc in linked %}
+              <tr>
+                <td class="fw-semibold ts-mono">{{ inc.blotter_no }}</td>
+                <td>{{ inc.incident_type }}</td>
+                <td>
+                  <div class="d-flex flex-wrap gap-1">
+                    {% if name_lower in (inc.complainant or '')|lower %}
+                      <span class="badge-soft badge-soft-primary">Complainant</span>
+                    {% endif %}
+                    {% if name_lower in (inc.respondent or '')|lower %}
+                      <span class="badge-soft badge-soft-danger">Respondent</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  {{ status_badge(inc.status) }}
+                </td>
+                <td class="text-muted">{{ inc.created_at|pht('%b %d, %Y') if inc.created_at else '—' }}</td>
+                <td class="text-end"><a href="{{ url_for('view_incident', token=enc_id(inc.id)) }}" class="btn btn-sm btn-outline-primary">View</a></td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4" style="font-size:.82rem;">No linked incidents found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# Deactivate modal #}
+{% if session.get('role') == 'captain' %}
+<div class="modal fade" id="deactivateModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:400px;">
+    <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+      <div class="modal-header border-0 pb-0" style="background:rgba(220,38,38,.08);">
+        <div class="d-flex align-items-center gap-2">
+          <div class="icon-frame" style="background:rgba(220,38,38,.12);color:#dc2626;">
+            <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-slash"/></svg>
+          </div>
+          <div class="fw-bold text-danger" style="font-size:.9rem;">Deactivate resident</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('deactivate_resident', token=enc_id(r.id)) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body pt-3">
+          <div class="text-muted small mb-3">This will mark <strong>{{ r.full_name }}</strong> as inactive. Enter your password to confirm.</div>
+          <label class="form-label fw-bold" style="font-size:.78rem;text-transform:uppercase;">
+            <svg class="ts-icon me-1 text-danger" width="1em" height="1em" aria-hidden="true"><use href="#icon-lock"/></svg>Your password
+          </label>
+          <input type="password" name="confirm_password" class="form-control" required placeholder="Enter your current password">
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm">Deactivate</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openDeactivate() {
+  new bootstrap.Modal(document.getElementById('deactivateModal')).show();
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% from '_severity_guide.html' import severity_help_button, severity_modal %}
+{% from '_badges.html' import severity_badge, status_badge %}
+{% block title %}Incident{% endblock %}
+{% block topbar_title %}Incident details{% endblock %}
+{% block topbar_subtitle %}{{ incident.blotter_no }} · {{ incident.incident_type }}{% endblock %}
+
+{% block content %}
+<div class="card ts-beam">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <div class="fw-semibold"><svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-file-lines"/></svg>{{ incident.blotter_no }}</div>
+    <div class="d-flex gap-2">
+      {% if session.get('role') in ['captain','secretary'] %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edit_incident', token=enc_id(incident.id)) }}">Edit</a>
+      {% endif %}
+      <a class="btn btn-sm btn-outline-primary" href="{{ url_for('incidents') }}">Back</a>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="text-muted small">Type</div>
+        <div class="fw-semibold">{{ incident.incident_type }}</div>
+      </div>
+      <div class="col-md-4">
+        <div class="text-muted small">Purok</div>
+        <div class="fw-semibold">{{ incident.zone or '—' }}</div>
+      </div>
+      <div class="col-md-4">
+        <div class="text-muted small">Date/time</div>
+        <div class="fw-semibold">{{ incident.incident_date.strftime('%b %d, %Y %I:%M %p') if incident.incident_date else '—' }}</div>
+      </div>
+
+      <div class="col-md-4">
+        <div class="text-muted small d-flex align-items-center gap-1">Severity {{ severity_help_button() }}</div>
+        <div>{{ severity_badge(incident.severity) }}</div>
+      </div>
+      <div class="col-md-4">
+        <div class="text-muted small">Status</div>
+        <div>{{ status_badge(incident.status) }}</div>
+      </div>
+      <div class="col-md-4">
+        <div class="text-muted small">Filed</div>
+        <div class="fw-semibold">{{ incident.created_at|pht('%b %d, %Y %I:%M %p') if incident.created_at else '-' }}</div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="text-muted small">Complainant</div>
+        <div class="fw-semibold">{{ incident.complainant or 'Anonymous' }}{% if incident.complainant_age is not none %} <span class="text-muted small">· {{ incident.complainant_age }} yrs old</span>{% endif %}</div>
+        {% if incident.complainant_address %}
+          <div class="small text-muted mt-1">{{ incident.complainant_address }}</div>
+        {% endif %}
+        {% if incident.complainant_contact %}
+          <div class="small text-muted">{{ incident.complainant_contact }}</div>
+        {% endif %}
+      </div>
+      <div class="col-md-6">
+        <div class="text-muted small">Respondent</div>
+        <div class="fw-semibold">{{ incident.respondent or '—' }}{% if incident.respondent_age is not none %} <span class="text-muted small">· {{ incident.respondent_age }} yrs old</span>{% endif %}</div>
+        {% if incident.respondent_address %}
+          <div class="small text-muted mt-1">{{ incident.respondent_address }}</div>
+        {% endif %}
+      </div>
+      <div class="col-md-6">
+        <div class="text-muted small">Responder / Callsign</div>
+        <div class="fw-semibold">{{ incident.responder or '—' }}</div>
+      </div>
+
+      <div class="col-12">
+        <div class="text-muted small">Location</div>
+        <div class="fw-semibold">{{ incident.location or '—' }}</div>
+      </div>
+
+      <div class="col-12">
+        <div class="text-muted small">Description</div>
+        <div class="fw-semibold" style="white-space: pre-wrap;">{{ incident.description or '—' }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ severity_modal() }}
+{% endblock %}

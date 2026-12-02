@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% block title %}Analytics{% endblock %}
+{% block topbar_title %}Analytics{% endblock %}
+{% block topbar_subtitle %}Live peace-and-order intelligence · snapshot {{ snapshot_at }} PHT{% endblock %}
+{% block topbar_actions %}
+<a class="btn btn-primary btn-sm" href="{{ url_for('generate_pdf') }}">
+  <svg class="ts-icon me-1"><use href="#icon-file-pdf"/></svg>Download PDF report
+</a>
+{% endblock %}
+{% block content %}
+<div class="card ts-beam mb-3 d-md-none">
+  <div class="card-body d-flex align-items-center justify-content-between gap-2 py-2">
+    <div>
+      <div class="fw-semibold small">Comprehensive barangay report</div>
+      <div class="text-muted" style="font-size:.72rem;">Official PDF with findings and sign-off</div>
+    </div>
+    <a class="btn btn-primary btn-sm flex-shrink-0" href="{{ url_for('generate_pdf') }}">
+      <svg class="ts-icon me-1"><use href="#icon-file-pdf"/></svg>Download PDF report
+    </a>
+  </div>
+</div>
+
+<div id="analytics-data"
+  data-zones='{{ zone_names|tojson }}'
+  data-zone-data='{{ zone_data|tojson }}'
+  data-types='{{ type_names|tojson }}'
+  data-type-data='{{ type_data|tojson }}'
+  data-severity='{{ severity_data|tojson }}'
+  data-monthly='{{ monthly_data|tojson }}'
+  data-status='{{ status_data|tojson }}'
+  data-total='{{ stats.total }}'></div>
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+  <div class="col">
+    <div class="card ts-kpi ts-beam h-100">
+      <div class="glow"></div>
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <div class="ts-kpi-label">Total incidents</div>
+        <span class="ts-kpi-icon"><svg class="ts-icon"><use href="#icon-clipboard-list"/></svg></span>
+      </div>
+      <div class="v" data-count="{{ stats.total }}">{{ stats.total }}</div>
+      <div class="ts-kpi-foot">All recorded blotters</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card ts-kpi ts-beam h-100">
+      <div class="glow"></div>
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <div class="ts-kpi-label">Active cases</div>
+        <span class="ts-kpi-icon" style="background:rgba(217,119,6,.12);color:#d97706;"><svg class="ts-icon"><use href="#icon-clock-rotate-left"/></svg></span>
+      </div>
+      <div class="v" data-count="{{ stats.active }}">{{ stats.active }}</div>
+      <div class="ts-kpi-foot">Open and ongoing</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card ts-kpi ts-beam h-100">
+      <div class="glow"></div>
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <div class="ts-kpi-label">Resolved / closed</div>
+        <span class="ts-kpi-icon" style="background:rgba(22,163,74,.12);color:#16a34a;"><svg class="ts-icon"><use href="#icon-circle-check"/></svg></span>
+      </div>
+      <div class="v" data-count="{{ stats.resolved }}">{{ stats.resolved }}</div>
+      <div class="ts-kpi-foot">Cases brought to a close</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card ts-kpi ts-beam h-100">
+      <div class="glow"></div>
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <div class="ts-kpi-label">Critical cases</div>
+        <span class="ts-kpi-icon" style="background:rgba(239,68,68,.12);color:#ef4444;"><svg class="ts-icon"><use href="#icon-triangle-exclamation"/></svg></span>
+      </div>
+      <div class="v text-danger" data-count="{{ stats.critical }}">{{ stats.critical }}</div>
+      <div class="ts-kpi-foot">Need immediate action</div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card ts-kpi ts-beam h-100">
+      <div class="glow"></div>
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <div class="ts-kpi-label">Registered residents</div>
+        <span class="ts-kpi-icon" style="background:rgba(14,107,91,.10);color:var(--ts-primary);"><svg class="ts-icon"><use href="#icon-resident"/></svg></span>
+      </div>
+      <div class="v" data-count="{{ stats.residents }}">{{ stats.residents }}</div>
+      <div class="ts-kpi-foot">{{ stats.households }} household head(s)</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-xl-8">
+    <div class="card ts-chart-card h-100">
+      <div class="card-header d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="ts-chart-title">Incidents by purok</div>
+          <div class="ts-chart-sub">Where cases are concentrated across the barangay · the orange bar is the highest-volume purok</div>
+        </div>
+        <span class="ts-chip">All time</span>
+      </div>
+      <div class="card-body">
+        <div class="ts-chart-wrap ts-chart-lg"><canvas id="zoneChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="card ts-chart-card h-100">
+      <div class="card-header d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="ts-chart-title">Case mix</div>
+          <div class="ts-chart-sub">Share of each incident type</div>
+        </div>
+        <span class="ts-chip">By type</span>
+      </div>
+      <div class="card-body">
+        <div class="ts-chart-wrap ts-chart-lg"><canvas id="typePie"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-8">
+    <div class="card ts-chart-card h-100">
+      <div class="card-header d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="ts-chart-title">Monthly incident trend</div>
+          <div class="ts-chart-sub">Volume reported this year, January to December</div>
+        </div>
+        <span class="ts-chip">Current year</span>
+      </div>
+      <div class="card-body">
+        <div class="ts-chart-wrap ts-chart-md"><canvas id="monthlyBar"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4">
+    <div class="d-flex flex-column gap-3 h-100">
+      <div class="card ts-chart-card flex-fill">
+        <div class="card-header d-flex align-items-start justify-content-between gap-2">
+          <div>
+            <div class="ts-chart-title">Case status</div>
+            <div class="ts-chart-sub">Open, ongoing, resolved, closed</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="ts-chart-wrap ts-chart-sm"><canvas id="statusChart"></canvas></div>
+        </div>
+      </div>
+      <div class="card ts-chart-card flex-fill">
+        <div class="card-header d-flex align-items-start justify-content-between gap-2">
+          <div>
+            <div class="ts-chart-title">Severity profile</div>
+            <div class="ts-chart-sub">Cases by severity rating</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="ts-chart-wrap ts-chart-sm"><canvas id="sevChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card ts-chart-card">
+      <div class="card-header d-flex align-items-start justify-content-between gap-2 flex-wrap">
+        <div>
+          <div class="ts-chart-title">AI threat forecast{% if ml_forecast.available %} · {{ ml_forecast.target_month_label or ml_forecast.next_month_label }}{% endif %}</div>
+          <div class="ts-chart-sub">Offline machine-learning outlook trained on this barangay's own complete monthly incident history</div>
+        </div>
+        {% if ml_forecast.available %}
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="ts-chip">{{ ml_forecast.model_name }}</span>
+          <span class="ts-chip">{{ ml_forecast.confidence }} confidence</span>
+          <span class="lvl lvl-{{ ml_forecast.barangay_level }}">{{ ml_forecast.barangay_level }}</span>
+        </div>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if ml_forecast.available %}
+        <div class="row g-3 mb-2">
+          <div class="col-6 col-lg-3">
+            <div class="text-muted small fw-semibold text-uppercase">Predicted incidents</div>
+            <div class="fs-4 fw-bold">{{ ml_forecast.total_predicted_count }}</div>
+            <div class="small text-muted">all puroks, forecast month</div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="text-muted small fw-semibold text-uppercase">Hotspot</div>
+            <div class="fs-5 fw-bold">{{ ml_forecast.hotspot.zone }}</div>
+            <div class="small text-muted">{{ ml_forecast.hotspot.predicted_count }} incident(s) · score {{ '%.1f'|format(ml_forecast.hotspot.predicted_score) }}</div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="text-muted small fw-semibold text-uppercase">History</div>
+            <div class="fs-5 fw-bold">{{ ml_forecast.history_months }} month(s)</div>
+            <div class="small text-muted">{{ ml_forecast.trained_rows }} training rows · through {{ ml_forecast.data_cutoff }}</div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <div class="text-muted small fw-semibold text-uppercase">Backtest error</div>
+            <div class="fs-5 fw-bold">{{ ml_forecast.mae_count }}</div>
+            <div class="small text-muted">incident(s) per purok-month · score {{ ml_forecast.mae_score }} ({{ ml_forecast.folds }} fold(s))</div>
+            <div class="small text-muted">Baseline {{ ml_forecast.baseline }}: {{ ml_forecast.baseline_mae_count }} · skill {{ '%.2f'|format(ml_forecast.skill_score) }}</div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 ts-stack">
+            <thead>
+              <tr>
+                <th>Purok</th>
+                <th class="text-center">Predicted incidents</th>
+                <th class="text-center">80% range</th>
+                <th class="text-center">Predicted score</th>
+                <th class="text-center">Last month</th>
+                <th class="text-center">Direction</th>
+                <th class="text-center">Level</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in ml_forecast.zones %}
+              <tr>
+                <td class="fw-semibold" data-label="Purok">{{ t.zone }}</td>
+                <td class="text-center" data-label="Predicted incidents">{{ t.predicted_count }}</td>
+                <td class="text-center text-muted" data-label="80% range" title="Empirical range from {{ t.interval_source }} backtest residuals">{{ t.count_low }}–{{ t.count_high }}</td>
+                <td class="text-center" data-label="Predicted score">{{ '%.1f'|format(t.predicted_score) }}</td>
+                <td class="text-center text-muted" data-label="Last month">{{ t.last_count }} / {{ t.last_score }}</td>
+                <td class="text-center" data-label="Direction">{{ {'up': 'Rising', 'down': 'Falling', 'flat': 'Steady'}.get(t.trend, 'Steady') }}</td>
+                <td class="text-center" data-label="Level"><span class="lvl lvl-{{ t.level }}">{{ t.level }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="small text-muted mt-3">
+          <i>Model: {{ ml_forecast.model_name }}, chosen by a rolling-origin backtest over {{ ml_forecast.folds }} fold(s)
+          on complete months only, trained through {{ ml_forecast.data_cutoff_label }}.
+          Best baseline: {{ ml_forecast.baseline }} (combined error {{ '%.2f'|format(ml_forecast.baseline_mae_count + ml_forecast.baseline_mae_score / 4.0) }}); model skill {{ '%.2f'|format(ml_forecast.skill_score) }}.
+          Trained in-process on purok, severity, and date only; no names, contacts, or narratives are used and nothing leaves this computer.
+          The short history means forecasts are indicative and should be reviewed with field intelligence.</i>
+          {% if not ml_forecast.reliable %}<br><b class="text-danger">Advisory:</b> {{ ml_forecast.warning }} Use the rule-based indicators and field reports for decisions.{% endif %}
+        </div>
+        {% else %}
+        <div class="text-muted small">
+          Machine-learning forecast unavailable: {{ ml_forecast.reason }} The rule-based indicators below remain active.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card ts-chart-card">
+      <div class="card-header d-flex align-items-start justify-content-between gap-2">
+        <div>
+          <div class="ts-chart-title">Purok threat heat</div>
+          <div class="ts-chart-sub">Relative incident concentration by purok</div>
+        </div>
+        <span class="ts-chip">Hotspot view</span>
+      </div>
+      <div class="card-body">
+        <div id="heatmap" class="zone-heatmap ts-heatmap"></div>
+        <div id="legend" class="ts-heat-legend"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='analytics.js') }}?v=5"></script>
+{% endblock %}

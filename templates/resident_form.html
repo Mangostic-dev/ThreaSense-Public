@@ -1,0 +1,361 @@
+{% extends 'base.html' %}
+{% block title %}{% if resident %}Edit Resident{% else %}Add Resident{% endif %}{% endblock %}
+{% block topbar_title %}{% if resident %}Edit resident{% else %}Add resident{% endif %}{% endblock %}
+{% block topbar_subtitle %}{% if resident %}Update resident information{% else %}Register a new barangay resident{% endif %}{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm" style="max-width:900px;">
+  <div class="card-header bg-white d-flex align-items-center justify-content-between">
+    <div class="fw-semibold">
+      <svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-id-card"/></svg>
+      {% if resident %}Update record · {{ resident.code }}{% else %}New resident record{% endif %}
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('residents') }}">Back</a>
+  </div>
+
+  <form method="POST" id="residentForm" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body">
+
+      <!-- Personal info -->
+      <div class="fw-semibold mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-resident"/></svg> Personal information
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="full_name">Full name *
+            <svg class="ts-icon ms-1 text-warning" width="1em" height="1em" title="Encrypted"><use href="#icon-lock"/></svg>
+          </label>
+          <input class="form-control" id="full_name" name="full_name" required placeholder="e.g., Juan Dela Cruz"
+                 value="{{ data.full_name }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="birthday">Birthday</label>
+          <input class="form-control" id="birthday" type="date" name="birthday" value="{{ data.birthday }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="gender">Gender</label>
+          <select class="form-select" id="gender" name="gender">
+            <option value="">Select…</option>
+            {% for g in ['Male','Female','Prefer not to say'] %}
+              <option value="{{ g }}" {% if data.gender==g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="civil_status">Civil status</label>
+          <select class="form-select" id="civil_status" name="civil_status">
+            <option value="">Select…</option>
+            {% for cs in ['Single','Married','Widowed','Separated','Annulled'] %}
+              <option value="{{ cs }}" {% if data.civil_status==cs %}selected{% endif %}>{{ cs }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="contact">Contact number
+            <svg class="ts-icon ms-1 text-warning" width="1em" height="1em" title="Encrypted"><use href="#icon-lock"/></svg>
+          </label>
+          <input class="form-control" id="contact" name="contact" placeholder="09XXXXXXXXX" value="{{ data.contact }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="purok">Purok / Zone</label>
+          <select class="form-select" id="purok" name="purok">
+            <option value="">Select…</option>
+            {% for p in ['Purok 1','Purok 2','Purok 3','Purok 4','Purok 5','Purok 6'] %}
+              <option value="{{ p }}" {% if data.purok==p %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label fw-semibold" for="address">Home address
+            <svg class="ts-icon ms-1 text-warning" width="1em" height="1em" title="Encrypted"><use href="#icon-lock"/></svg>
+          </label>
+          <input class="form-control" id="address" name="address" placeholder="Block, Lot, Street" value="{{ data.address }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="hhToggle">Household head?</label>
+          <select class="form-select" name="is_household_head" id="hhToggle">
+            <option value="no"  {% if data.is_household_head != 'yes' %}selected{% endif %}>No — member of a household</option>
+            <option value="yes" {% if data.is_household_head == 'yes' %}selected{% endif %}>Yes — I am the head</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Household assignment (shown only when NOT a head) -->
+      <div id="hhAssignSection" class="mt-3">
+        <hr class="my-3">
+        <div class="fw-semibold mb-3" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;color:#6b7280;">
+          <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-gear"/></svg>
+          Household assignment
+        </div>
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label fw-semibold" for="hhSearch">Assign to household head</label>
+
+            <div class="hh-picker" id="hhPicker">
+              <div class="input-group">
+                <span class="input-group-text"><svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-magnifying-glass"/></svg></span>
+                <input class="form-control" id="hhSearch" type="text" autocomplete="off"
+                       placeholder="Resident No. (RES-00042) or name…"
+                       role="combobox" aria-expanded="false" aria-controls="hhResults" aria-autocomplete="list">
+              </div>
+              <div id="hhResults" class="hh-results d-none" role="listbox" aria-label="Household heads"></div>
+            </div>
+
+            <div class="form-text">
+              Search by <strong>Resident No.</strong> to pick the exact person when two residents share a name.
+            </div>
+
+            <div id="hhSelected" class="hh-selected{% if not data.household_head_token %} d-none{% endif %}">
+              <span class="hh-selected-code">{{ data.household_head_code }}</span>
+              <span class="hh-selected-body">
+                <span class="hh-selected-name">{{ data.household_head_name }}</span>
+                <span class="hh-selected-meta">{{ data.household_head_purok or 'No purok' }}</span>
+              </span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="hhClear">Clear</button>
+            </div>
+
+            <input type="hidden" name="household_head_id" id="hhHeadToken" value="{{ data.household_head_token }}">
+            <div id="hhError" class="text-danger small mt-2 d-none" role="alert"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Encryption notice -->
+      <div class="d-flex align-items-center gap-2 mt-3 p-2 rounded"
+           style="background:#fffbeb;border:1px solid #fde68a;font-size:.78rem;color:#92400e;">
+        <svg class="ts-icon" width="1em" height="1em" style="color:#d97706;" aria-hidden="true"><use href="#icon-lock"/></svg>
+        Fields marked with a lock icon are encrypted with AES-256 before saving.
+      </div>
+
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-end gap-2">
+      <a class="btn btn-outline-secondary" href="{{ url_for('residents') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-floppy-disk"/></svg>
+        {% if resident %}Save changes{% else %}Register resident{% endif %}
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const toggle    = document.getElementById('hhToggle');
+  const section   = document.getElementById('hhAssignSection');
+  const search    = document.getElementById('hhSearch');
+  const results   = document.getElementById('hhResults');
+  const token     = document.getElementById('hhHeadToken');
+  const chip      = document.getElementById('hhSelected');
+  const chipCode  = chip.querySelector('.hh-selected-code');
+  const chipName  = chip.querySelector('.hh-selected-name');
+  const chipMeta  = chip.querySelector('.hh-selected-meta');
+  const clearBtn  = document.getElementById('hhClear');
+  const errorBox  = document.getElementById('hhError');
+  const form      = document.getElementById('residentForm');
+  const endpoint  = "{{ url_for('api_resident_heads') }}";
+  const exclude   = "{{ enc_id(resident.id) if resident else '' }}";
+
+  let timer = null;
+  let items = [];
+  let activeIndex = -1;
+  let controller = null;
+
+  function isHead() { return toggle.value === 'yes'; }
+
+  function showError(message) {
+    errorBox.textContent = message || '';
+    errorBox.classList.toggle('d-none', !message);
+  }
+
+  function clearSelection() {
+    token.value = '';
+    chip.classList.add('d-none');
+    chipCode.textContent = '';
+    chipName.textContent = '';
+    chipMeta.textContent = '';
+  }
+
+  function selectHead(item) {
+    token.value = item.token;
+    chipCode.textContent = item.code;
+    chipName.textContent = item.name;
+    chipMeta.textContent = (item.purok || 'No purok') + (item.age !== null ? ' · ' + item.age + ' years old' : '');
+    chip.classList.remove('d-none');
+    search.value = '';
+    closeResults();
+    showError('');
+  }
+
+  function closeResults() {
+    results.classList.add('d-none');
+    results.innerHTML = '';
+    search.setAttribute('aria-expanded', 'false');
+    activeIndex = -1;
+    items = [];
+  }
+
+  function render(list) {
+    items = list;
+    activeIndex = -1;
+    results.innerHTML = '';
+
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'hh-empty';
+      empty.textContent = search.value.trim()
+        ? 'No active household head matches that Resident No. or name.'
+        : 'No active household heads yet.';
+      results.appendChild(empty);
+      results.classList.remove('d-none');
+      search.setAttribute('aria-expanded', 'true');
+      return;
+    }
+
+    list.forEach(function (item, index) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'hh-option';
+      row.dataset.index = String(index);
+      row.setAttribute('role', 'option');
+
+      const code = document.createElement('span');
+      code.className = 'hh-option-code';
+      code.textContent = item.code;
+
+      const body = document.createElement('span');
+      body.className = 'hh-option-body';
+
+      const name = document.createElement('span');
+      name.className = 'hh-option-name';
+      name.textContent = item.name;
+      body.appendChild(name);
+
+      const meta = document.createElement('span');
+      meta.className = 'hh-option-meta';
+      meta.textContent = (item.purok || 'No purok') + (item.age !== null ? ' · ' + item.age + ' years old' : '');
+      body.appendChild(meta);
+
+      if (item.duplicate) {
+        const hint = document.createElement('span');
+        hint.className = 'hh-option-hint';
+        hint.textContent = 'Same name as another head — use the Resident No.';
+        body.appendChild(hint);
+      }
+
+      row.appendChild(code);
+      row.appendChild(body);
+      row.addEventListener('mousedown', function (event) {
+        event.preventDefault();       // keep focus in the search box
+        selectHead(item);
+      });
+      results.appendChild(row);
+    });
+
+    results.classList.remove('d-none');
+    search.setAttribute('aria-expanded', 'true');
+  }
+
+  function highlight(index) {
+    const rows = results.querySelectorAll('.hh-option');
+    rows.forEach(function (row, i) { row.classList.toggle('is-active', i === index); });
+    activeIndex = index;
+    if (index >= 0 && rows[index]) rows[index].scrollIntoView({ block: 'nearest' });
+  }
+
+  function lookup(query) {
+    if (controller) controller.abort();
+    controller = new AbortController();
+
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (exclude) params.set('exclude', exclude);
+
+    fetch(endpoint + '?' + params.toString(), {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' },
+      signal: controller.signal
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error('lookup failed');
+        return response.json();
+      })
+      .then(render)
+      .catch(function (error) {
+        if (error.name !== 'AbortError') showError('Could not load household heads. Please try again.');
+      });
+  }
+
+  function scheduleLookup() {
+    clearTimeout(timer);
+    timer = setTimeout(function () { lookup(search.value.trim()); }, 180);
+  }
+
+  function toggleHHSection() {
+    section.style.display = isHead() ? 'none' : 'block';
+    if (isHead()) {
+      clearSelection();
+      search.value = '';
+      closeResults();
+      showError('');
+    }
+  }
+
+  search.addEventListener('focus', function () {
+    if (results.classList.contains('d-none')) lookup(search.value.trim());
+  });
+
+  search.addEventListener('input', function () {
+    showError('');
+    scheduleLookup();
+  });
+
+  search.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') { closeResults(); return; }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (results.classList.contains('d-none')) { lookup(search.value.trim()); return; }
+      highlight(Math.min(activeIndex + 1, items.length - 1));
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      highlight(Math.max(activeIndex - 1, 0));
+    }
+    if (event.key === 'Enter') {
+      if (activeIndex >= 0 && items[activeIndex]) {
+        event.preventDefault();
+        selectHead(items[activeIndex]);
+      } else if (!results.classList.contains('d-none') && items.length === 1) {
+        event.preventDefault();
+        selectHead(items[0]);
+      }
+    }
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!document.getElementById('hhPicker').contains(event.target)) closeResults();
+  });
+
+  clearBtn.addEventListener('click', function () {
+    clearSelection();
+    search.focus();
+  });
+
+  toggle.addEventListener('change', toggleHHSection);
+
+  form.addEventListener('submit', function (event) {
+    if (isHead()) return;
+    const typed = search.value.trim();
+    if (!token.value && typed) {
+      event.preventDefault();
+      showError('Choose a household head from the list, or clear the search to leave this resident unassigned.');
+      search.focus();
+    }
+  });
+
+  toggleHHSection();
+})();
+</script>
+{% endblock %}

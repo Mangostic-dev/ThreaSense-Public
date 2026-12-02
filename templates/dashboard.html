@@ -1,0 +1,261 @@
+{% extends 'base.html' %}
+{% from '_badges.html' import severity_badge, status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block topbar_title %}<span class="ts-shiny">Command center</span>{% endblock %}
+{% block topbar_subtitle %}
+Live barangay snapshot &nbsp;|&nbsp;
+<span id="live-clock" style="font-family:ui-monospace,monospace;font-weight:600;"></span>
+{% endblock %}
+{% block topbar_actions %}
+<a class="btn btn-primary btn-sm" href="{{ url_for('add_incident') }}">
+  <svg class="ts-icon me-1"><use href="#icon-plus"/></svg>New incident
+</a>
+{% endblock %}
+
+{% block content %}
+{% if hotspot %}
+<div class="ts-marquee mb-3 fade-up">
+  <div class="ts-marquee-track">
+    <span class="ts-marquee-group">
+      <span class="small">Hotspot: <b>{{ hotspot.zone }}</b> · {{ hotspot.count }} incidents in 30 days · {{ hotspot.level }} threat</span>
+      <span class="small">Open cases: <b>{{ open_incidents }}</b></span>
+      <span class="small">Critical: <b>{{ critical }}</b></span>
+      <span class="small">Resolved: <b>{{ resolved }}</b></span>
+      <span class="small d-none d-sm-inline">Press <b>Ctrl+K</b> to search</span>
+    </span>
+    <span class="ts-marquee-group" aria-hidden="true">
+      <span class="small">Hotspot: <b>{{ hotspot.zone }}</b> · {{ hotspot.count }} incidents in 30 days · {{ hotspot.level }} threat</span>
+      <span class="small">Open cases: <b>{{ open_incidents }}</b></span>
+      <span class="small">Critical: <b>{{ critical }}</b></span>
+      <span class="small">Resolved: <b>{{ resolved }}</b></span>
+      <span class="small d-none d-sm-inline">Press <b>Ctrl+K</b> to search</span>
+    </span>
+  </div>
+</div>
+{% endif %}
+
+<div class="bento stagger mb-3">
+  <div class="span-3 ts-kpi ts-beam">
+    <div class="glow"></div>
+    <div class="d-flex align-items-start justify-content-between mb-2">
+      <div class="text-muted small fw-semibold">Total incidents</div>
+      <span class="ts-kpi-icon"><svg class="ts-icon" width="1em" height="1em"><use href="#icon-clipboard-list"/></svg></span>
+    </div>
+    <div class="v" data-count="{{ total_incidents }}">{{ total_incidents }}</div>
+    <div class="text-muted mt-1" style="font-size:.72rem;">All recorded blotters</div>
+  </div>
+  <div class="span-3 ts-kpi ts-beam">
+    <div class="glow"></div>
+    <div class="d-flex align-items-start justify-content-between mb-2">
+      <div class="text-muted small fw-semibold">Open cases</div>
+      <span class="ts-kpi-icon"><svg class="ts-icon" width="1em" height="1em"><use href="#icon-clock-rotate-left"/></svg></span>
+    </div>
+    <div class="v" data-count="{{ open_incidents }}">{{ open_incidents }}</div>
+    <div class="text-muted mt-1" style="font-size:.72rem;">Awaiting resolution</div>
+  </div>
+  <div class="span-3 ts-kpi ts-beam">
+    <div class="glow"></div>
+    <div class="d-flex align-items-start justify-content-between mb-2">
+      <div class="text-muted small fw-semibold">Resolved</div>
+      <span class="ts-kpi-icon" style="background:rgba(22,163,74,.12);color:#16a34a;"><svg class="ts-icon" width="1em" height="1em"><use href="#icon-circle-check"/></svg></span>
+    </div>
+    <div class="v" data-count="{{ resolved }}">{{ resolved }}</div>
+    <div class="text-muted mt-1" style="font-size:.72rem;">Closed successfully</div>
+  </div>
+  <div class="span-3 ts-kpi ts-beam">
+    <div class="glow"></div>
+    <div class="d-flex align-items-start justify-content-between mb-2">
+      <div class="text-muted small fw-semibold">Critical</div>
+      <span class="ts-kpi-icon" style="background:rgba(239,68,68,.12);color:#ef4444;"><svg class="ts-icon" width="1em" height="1em"><use href="#icon-triangle-exclamation"/></svg></span>
+    </div>
+    <div class="v text-danger" data-count="{{ critical }}">{{ critical }}</div>
+    <div class="text-muted mt-1" style="font-size:.72rem;">Needs immediate action</div>
+  </div>
+
+  <div class="span-7">
+    <div class="card h-100 ts-beam">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span><svg class="ts-icon me-2 text-primary"><use href="#icon-clock-rotate-left"/></svg>Recent incidents</span>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('incidents') }}">View all</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive ts-stack-wrap">
+          <table class="table table-hover mb-0 align-middle ts-stack">
+            <thead>
+              <tr>
+                <th>Blotter</th>
+                <th>Type</th>
+                <th>Purok</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for inc in recent_incidents %}
+              <tr>
+                <td class="fw-semibold" data-label="Blotter">{{ inc.blotter_no }}</td>
+                <td data-label="Type">{{ inc.incident_type }}</td>
+                <td class="ts-nowrap" data-label="Purok">{{ inc.zone or '—' }}</td>
+                <td data-label="Severity">{{ severity_badge(inc.severity) }}</td>
+                <td data-label="Status">{{ status_badge(inc.status) }}</td>
+                <td class="text-end ts-stack-actions" data-label="Actions">
+                  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('view_incident', token=enc_id(inc.id)) }}">View</a>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No incidents yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="span-5">
+    <div class="card h-100 ts-beam">
+      <div class="card-header"><svg class="ts-icon me-2 text-danger"><use href="#icon-radiation"/></svg>30-day threat <span class="text-muted fw-normal small">· rule-based</span></div>
+      <div class="card-body">
+        {% for t in forecast %}
+        <div class="ts-threat">
+          <div>
+            <div class="fw-semibold">{{ t.zone }}</div>
+            <div class="small text-muted">{{ t.count }} incidents · score {{ t.score }}</div>
+          </div>
+          <span class="lvl lvl-{{ t.level }}">{{ t.level }}</span>
+        </div>
+        {% else %}
+        <div class="text-muted small">No recent activity.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="span-7">
+    <div class="card ts-beam">
+      <div class="card-header"><svg class="ts-icon me-2 text-primary"><use href="#icon-chart-simple"/></svg>Incidents per purok</div>
+      <div class="card-body"><canvas id="zoneMini" height="160"></canvas></div>
+    </div>
+  </div>
+  <div class="span-5">
+    <div class="card ts-beam">
+      <div class="card-header"><svg class="ts-icon me-2 text-primary"><use href="#icon-map"/></svg>Purok heat</div>
+      <div class="card-body">
+        <div class="zone-heatmap ts-heatmap" id="dashHeat"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="span-12">
+    <div class="card ts-beam">
+      <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+        <span>
+          <svg class="ts-icon me-2 text-danger"><use href="#icon-radiation"/></svg>AI threat forecast
+          {% if ml_forecast.available %}<span class="text-muted fw-normal small ms-1">· {{ ml_forecast.target_month_label or ml_forecast.next_month_label }}</span>{% endif %}
+        </span>
+        {% if ml_forecast.available %}
+        <span class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="ts-chip" title="Selected by a rolling-origin backtest">{{ ml_forecast.model_name }}</span>
+          <span class="ts-chip">{{ ml_forecast.confidence }} confidence</span>
+        </span>
+        {% endif %}
+      </div>
+      <div class="card-body">
+        {% if ml_forecast.available %}
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <div class="text-muted small fw-semibold text-uppercase">Barangay outlook</div>
+            <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+              <span class="lvl lvl-{{ ml_forecast.barangay_level }}">{{ ml_forecast.barangay_level }}</span>
+              <span class="small text-muted">{{ ml_forecast.total_predicted_count }} incident(s) expected in the forecast month</span>
+            </div>
+            <div class="small text-muted mt-2">
+              {{ ml_forecast.history_months }} complete month(s) · {{ ml_forecast.trained_rows }} purok-month rows · trained through {{ ml_forecast.data_cutoff_label }}
+            </div>
+            <div class="small text-muted">
+              Backtest error: {{ ml_forecast.mae_count }} incident(s) and {{ ml_forecast.mae_score }} score point(s) per purok-month ({{ ml_forecast.folds }} fold(s))
+            </div>
+            <div class="small text-muted">
+              Best baseline: {{ ml_forecast.baseline }} ({{ ml_forecast.baseline_mae_count }} incidents) · skill {{ '%.2f'|format(ml_forecast.skill_score) }}
+            </div>
+            <div class="small text-muted mt-1">Hotspot: <b>{{ ml_forecast.hotspot.zone }}</b></div>
+          </div>
+          <div class="col-12 col-md-8">
+            <div class="row g-0">
+              {% for t in ml_forecast.zones %}
+              <div class="col-12 col-sm-6">
+                <div class="ts-threat">
+                  <div>
+                    <div class="fw-semibold">{{ t.zone }}</div>
+                    <div class="small text-muted">
+                      {{ t.predicted_count }} incident(s) · score {{ '%.1f'|format(t.predicted_score) }}
+                      · {{ {'up': 'rising', 'down': 'falling', 'flat': 'steady'}.get(t.trend, 'steady') }}
+                    </div>
+                    <div class="small text-muted" title="Empirical 80% backtest range ({{ t.interval_source }})">
+                      Range {{ t.count_low }}–{{ t.count_high }} incident(s) · score {{ '%.1f'|format(t.score_low) }}–{{ '%.1f'|format(t.score_high) }}
+                    </div>
+                  </div>
+                  <span class="lvl lvl-{{ t.level }}" title="{{ t.confidence }} confidence · {{ t.data_quality }} history">{{ t.level }}</span>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div class="small text-muted mt-2">
+          <i>Forecast for {{ ml_forecast.target_month_label }}, trained only on complete months through {{ ml_forecast.data_cutoff_label }}. Offline model trained only on purok, severity, and date. It never reads names, contacts, or narratives, and nothing leaves this computer. Forecasts are indicative only.</i>
+          {% if not ml_forecast.reliable %}<br><b>Advisory:</b> {{ ml_forecast.warning }} Use the rule-based assessment and field intelligence for decisions.{% endif %}
+        </div>
+        {% else %}
+        <div class="text-muted small">
+          Machine-learning forecast unavailable: {{ ml_forecast.reason }} The 30-day rule-based forecast above remains active.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<div id="dash-data" hidden
+  data-zones='{{ zone_counts.keys()|list|tojson }}'
+  data-values='{{ zone_counts.values()|list|tojson }}'></div>
+<script>
+  function updateClock() {
+    const now  = new Date();
+    const hh   = String(now.getHours()).padStart(2,'0');
+    const mm   = String(now.getMinutes()).padStart(2,'0');
+    const ss   = String(now.getSeconds()).padStart(2,'0');
+    const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const el = document.getElementById('live-clock');
+    if (el) el.textContent = `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()} ${now.getFullYear()}  ${hh}:${mm}:${ss}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  const dashData = document.getElementById('dash-data');
+  const zoneLabels = JSON.parse(dashData.dataset.zones || '[]');
+  const zoneValues = JSON.parse(dashData.dataset.values || '[]');
+  const mx = Math.max(...zoneValues, 1);
+  const levelFor = (pct) => pct >= 70 ? 'critical' : pct >= 45 ? 'high'
+    : pct >= 20 ? 'medium' : pct > 0 ? 'low' : 'clear';
+  const levelLabel = { critical: 'Critical', high: 'High', medium: 'Medium',
+                       low: 'Low', clear: 'Clear' };
+  document.getElementById('dashHeat').innerHTML = zoneLabels.map((z,i) => {
+    const value = Number(zoneValues[i]) || 0;
+    const level = levelFor((value / mx) * 100);
+    return `<div class="zone-cell ts-heat-${level}" title="${z}: ${value} incident(s)">` +
+      `<div class="zc">${value}</div><div class="zn">${z}</div>` +
+      `<div class="zl">${levelLabel[level]}</div></div>`;
+  }).join('');
+
+  new Chart(document.getElementById('zoneMini'),{
+    type:'bar',
+    data:{labels:zoneLabels,datasets:[{data:zoneValues,backgroundColor:'rgba(14,107,91,.78)',borderRadius:10}]},
+    options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}},x:{grid:{display:false}}}}
+  });
+</script>
+{% endblock %}

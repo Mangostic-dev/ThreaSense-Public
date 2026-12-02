@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}ThreaSense{% endblock %} · ThreaSense</title>
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logos/threasense.png') }}">
+  <script>
+    (function(){ try { var t = localStorage.getItem('ts-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch(e){} })();
+  </script>
+  <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='app.css') }}?v=13" rel="stylesheet">
+</head>
+<body class="ts-bg">
+<a class="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 bg-white text-dark rounded shadow-sm"
+   href="#ts-main" style="z-index:2000;">Skip to main content</a>
+{% include "_sprite.html" %}
+  {% set role = session.get('role','') %}
+  {% set is_authed = session.get('user_id') is not none %}
+  {% set ep = request.endpoint or '' %}
+  {% set display_name = session.get('full_name','') or session.get('username','') %}
+
+  {% if is_authed %}
+  <header class="navbar navbar-expand-lg ts-topbar sticky-top">
+    <div class="container-fluid px-3">
+      <button class="icon-btn d-lg-none me-2" type="button" data-bs-toggle="offcanvas" data-bs-target="#tsSidebar" aria-controls="tsSidebar" aria-label="Open navigation">
+        <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-bars"/></svg>
+      </button>
+
+      <a class="navbar-brand ts-brand text-white" href="{{ url_for('dashboard') }}">
+        <span class="ts-logo-img">
+          <img src="{{ url_for('static', filename='logos/threasense.png') }}" alt="ThreaSense logo" width="36" height="36">
+        </span>
+        <span class="d-flex flex-column lh-1">
+          <span class="ts-brand-name">ThreaSense</span>
+          <span class="d-none d-sm-block" style="font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.48);margin-top:3px;">Barangay Intelligence</span>
+        </span>
+      </a>
+
+      <button class="ts-search-btn mx-3 d-none d-md-flex" type="button" data-open-cmdk>
+        <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-filter"/></svg>
+        <span>Search blotters, residents, pages…</span>
+        <span class="ms-auto ts-kbd">Ctrl K</span>
+      </button>
+
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <button class="icon-btn d-md-none" type="button" data-open-cmdk title="Search" aria-label="Search">
+          <svg class="ts-icon"><use href="#icon-filter"/></svg>
+        </button>
+
+        <div class="dropdown">
+          <button class="icon-btn position-relative" data-bs-toggle="dropdown" aria-expanded="false" title="Alerts" aria-label="Alerts">
+            <svg class="ts-icon"><use href="#icon-triangle-exclamation"/></svg>
+            {% if alert_count %}<span class="ts-bell-dot"></span>{% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-2" style="min-width:290px;">
+            <div class="small fw-semibold px-2 py-1 text-muted">Open critical cases</div>
+            {% for a in alert_items %}
+              <a class="dropdown-item py-2" href="{{ url_for('view_incident', token=enc_id(a.id)) }}">
+                <div class="fw-semibold">{{ a.blotter_no }}</div>
+                <div class="small text-muted">{{ a.incident_type }} · {{ a.zone or '—' }}</div>
+              </a>
+            {% else %}
+              <div class="px-2 py-2 small text-muted">No critical open cases.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <button class="icon-btn" type="button" data-theme-toggle title="Toggle theme" aria-label="Toggle color theme">
+          <svg class="ts-icon"><use href="#icon-circle"/></svg>
+        </button>
+
+        <div class="dropdown d-none d-lg-block">
+          <a class="ts-user-chip" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="ts-avatar">{{ (display_name or '?')[0]|upper }}</span>
+            <span class="d-flex flex-column text-start">
+              <span class="u-name">{{ display_name or 'Account' }}</span>
+              <span class="u-role">@{{ session.get('username','') }} · {{ role|capitalize if role else 'Member' }}</span>
+            </span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end p-2" style="min-width:210px;">
+            <div class="px-2 py-1 small text-muted">Signed in as</div>
+            <div class="px-2 pb-2 fw-semibold">{{ display_name or '—' }}</div>
+            <hr class="dropdown-divider">
+            <a class="dropdown-item" href="{{ url_for('about') }}"><svg class="ts-icon me-2"><use href="#icon-circle-question"/></svg>Help &amp; about</a>
+            <form method="post" action="{{ url_for('logout') }}" class="m-0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="dropdown-item" type="submit"><svg class="ts-icon me-2"><use href="#icon-right-from-bracket"/></svg>Sign out</button>
+            </form>
+          </div>
+        </div>
+
+        <form method="post" action="{{ url_for('logout') }}" class="m-0 d-lg-none">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="icon-btn text-decoration-none" type="submit" title="Logout" aria-label="Logout">
+            <svg class="ts-icon"><use href="#icon-right-from-bracket"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+
+  <div class="container-fluid">
+    <div class="row">
+      {% if is_authed %}
+      <div class="col-lg-2 col-md-3 p-0">
+        <div class="offcanvas-lg offcanvas-start ts-sidebar" tabindex="-1" id="tsSidebar" aria-labelledby="tsSidebarLabel">
+          <div class="offcanvas-header border-bottom">
+            <div class="d-flex align-items-center gap-2">
+              <span class="ts-logo-img">
+                <img src="{{ url_for('static', filename='logos/threasense.png') }}" alt="ThreaSense logo" width="36" height="36">
+              </span>
+              <div>
+                <div class="ts-brand-name" id="tsSidebarLabel">ThreaSense</div>
+                <div class="text-muted" style="font-size:.72rem;">Barangay intelligence</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body p-2 d-flex flex-column">
+            <nav class="nav flex-column ts-nav">
+              <a class="nav-link {% if ep=='dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-gauge-high"/></svg>Dashboard</a>
+              <a class="nav-link {% if ep and 'resident' in ep %}active{% endif %}" href="{{ url_for('residents') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-resident"/></svg>Residents</a>
+              <a class="nav-link {% if ep and 'incident' in ep %}active{% endif %}" href="{{ url_for('incidents') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-clipboard-list"/></svg>Incidents</a>
+              <a class="nav-link {% if ep=='analytics' %}active{% endif %}" href="{{ url_for('analytics') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-chart-line"/></svg>Analytics</a>
+              <a class="nav-link {% if ep=='monthly_report' %}active{% endif %}" href="{{ url_for('monthly_report') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-calendar-days"/></svg>Monthly report</a>
+              <hr class="my-2">
+              {% if role in ['captain'] %}
+                <a class="nav-link {% if ep and 'user' in ep %}active{% endif %}" href="{{ url_for('users') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-user-gear"/></svg>Users</a>
+                <a class="nav-link {% if ep=='audit' %}active{% endif %}" href="{{ url_for('audit') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-shield-halved"/></svg>Audit Logs</a>
+              {% endif %}
+              <hr class="my-2">
+              <a class="nav-link {% if ep=='about' %}active{% endif %}" href="{{ url_for('about') }}"><svg class="ts-icon me-2" width="1em" height="1em"><use href="#icon-circle-question"/></svg>About</a>
+            </nav>
+
+            <div class="ts-sidebar-footer mt-auto pt-3 px-2">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="ts-seal">
+                  <img src="{{ url_for('static', filename='logos/barangay.png') }}" alt="Barangay seal" width="34" height="34">
+                </span>
+                <div class="small text-muted lh-sm">Official barangay<br>records system</div>
+              </div>
+              <div class="small text-muted d-none d-lg-block">Press <b>Ctrl+K</b> to jump anywhere.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <main id="ts-main" class="{% if is_authed %}col-lg-10 col-md-9{% else %}col-12{% endif %} px-3 px-lg-4 py-3 py-lg-4">
+        {% if is_authed %}
+          <div class="d-flex align-items-start justify-content-between gap-3 mb-4 fade-up">
+            <div class="min-w-0">
+              <div class="h5 mb-1 ts-page-title">{% block topbar_title %}{% endblock %}</div>
+              <div class="text-muted small">{% block topbar_subtitle %}{% endblock %}</div>
+            </div>
+            <div class="d-none d-md-flex align-items-center gap-2 flex-shrink-0">
+              {% block topbar_actions %}{% endblock %}
+            </div>
+          </div>
+        {% endif %}
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="ts-flashes">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm ts-alert-{{ category }}" role="alert">
+                  <div class="d-flex gap-2 align-items-center">
+                    {% if category == 'success' %}
+                      <svg class="ts-icon text-success fs-5" width="1em" height="1em"><use href="#icon-circle-check"/></svg>
+                    {% elif category == 'danger' %}
+                      <svg class="ts-icon text-danger fs-5" width="1em" height="1em"><use href="#icon-circle-exclamation"/></svg>
+                    {% else %}
+                      <svg class="ts-icon fs-5" width="1em" height="1em"><use href="#icon-circle-info"/></svg>
+                    {% endif %}
+                    <div class="fw-semibold">{{ message }}</div>
+                  </div>
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  {% if is_authed %}
+  <div class="ts-cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="Search ThreaSense">
+    <div class="ts-cmdk-box">
+      <input id="cmdk-input" aria-label="Search pages, blotters, and residents" placeholder="Search pages, blotters, residents…" autocomplete="off">
+      <div class="ts-cmdk-list" id="cmdk-list"></div>
+    </div>
+  </div>
+  {% set cmdk_pages = [
+    {'title':'Dashboard', 'url':url_for('dashboard'), 'hint':'Home'},
+    {'title':'Residents', 'url':url_for('residents'), 'hint':'Registry'},
+    {'title':'Incidents', 'url':url_for('incidents'), 'hint':'Blotter'},
+    {'title':'New incident', 'url':url_for('add_incident'), 'hint':'File'},
+    {'title':'Analytics', 'url':url_for('analytics'), 'hint':'Threats'},
+    {'title':'Monthly report', 'url':url_for('monthly_report'), 'hint':'Summary'},
+    {'title':'About', 'url':url_for('about'), 'hint':'Help'}
+  ] %}
+  {% if role == 'captain' %}
+    {% set _ = cmdk_pages.extend([
+      {'title':'Users', 'url':url_for('users'), 'hint':'Accounts'},
+      {'title':'Audit logs', 'url':url_for('audit'), 'hint':'Trail'}
+    ]) %}
+  {% endif %}
+  <div id="ts-pages" data-pages='{{ cmdk_pages|tojson }}' hidden></div>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}?v=9"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

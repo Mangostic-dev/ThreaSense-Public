@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}About{% endblock %}
+{% block topbar_title %}About{% endblock %}
+{% block topbar_subtitle %}What ThreaSense is and how to use it{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card ts-beam">
+      <div class="card-header bg-white">
+        <svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-circle-info"/></svg>ThreaSense
+      </div>
+      <div class="card-body">
+        <div class="fw-semibold mb-2">Purpose</div>
+        <div class="text-muted">
+          ThreaSense is an internal incident reporting and analytics system for admin and secretary use.
+          It helps you record incidents, track status/severity, and generate analytics and PDF reports.
+        </div>
+
+        <hr>
+
+        <div class="fw-semibold mb-2">Quick guide</div>
+        <ul class="mb-0 text-muted">
+          <li><span class="fw-semibold">Command palette</span>: Press Ctrl+K to jump to pages, blotters, or residents.</li>
+          <li><span class="fw-semibold">Incidents</span>: Filter by status, severity, and type. Autocomplete resident names when filing.</li>
+          <li><span class="fw-semibold">Severity</span>: Click the <span class="fw-semibold">?</span> icon beside Severity when filing or reviewing a case for the Low–Critical labeling guide.</li>
+          <li><span class="fw-semibold">Dashboard</span>: 30-day purok threat indicator, offline AI forecast-month outlook, plus live critical alerts.</li>
+          <li><span class="fw-semibold">AI forecast</span>: Trained locally on purok, severity, and date only. Shows its model, confidence, and error; falls back to the rule-based indicator when history is short.</li>
+          <li><span class="fw-semibold">Theme</span>: Toggle light/dark from the top bar.</li>
+          <li><span class="fw-semibold">Analytics</span>: Visual summary, detailed AI outlook, and PDF export.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card ts-beam">
+      <div class="card-header bg-white">
+        <svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-shield"/></svg>Security note
+      </div>
+      <div class="card-body text-muted">
+        Sensitive incident fields are stored encrypted at rest in the database.
+        Secret keys are managed privately by the deployment environment and are never shown inside the app.
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

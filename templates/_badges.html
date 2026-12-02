@@ -1,0 +1,18 @@
+{# Single source of truth for severity and status colours.
+   Keep these class names in sync with static/app.css and static/analytics.js
+   (charts use the same semantic ramp: Low green, Medium amber, High orange,
+   Critical red; Open blue, Ongoing amber, Resolved green, Closed slate). #}
+
+{% macro severity_badge(value) -%}
+  {%- set label = (value or 'Low') -%}
+  {%- set key = label|lower -%}
+  {%- if key not in ['low', 'medium', 'high', 'critical'] -%}{%- set key = 'low' -%}{%- endif -%}
+  <span class="ts-badge ts-badge-sev-{{ key }}">{{ label }}</span>
+{%- endmacro %}
+
+{% macro status_badge(value) -%}
+  {%- set label = (value or 'Open') -%}
+  {%- set key = label|lower -%}
+  {%- if key not in ['open', 'ongoing', 'resolved', 'closed'] -%}{%- set key = 'closed' -%}{%- endif -%}
+  <span class="ts-badge ts-badge-status-{{ key }}">{{ label }}</span>
+{%- endmacro %}

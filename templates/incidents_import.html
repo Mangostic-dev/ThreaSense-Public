@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Import Incidents{% endblock %}
+{% block topbar_title %}Import incidents from CSV{% endblock %}
+{% block topbar_subtitle %}Bring in blotter records filed at another ThreaSense installation{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm" style="max-width:760px;">
+  <div class="card-header bg-white d-flex align-items-center justify-content-between">
+    <div class="fw-semibold">
+      <svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-file-circle-plus"/></svg>
+      Data transfer protocol
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('incidents') }}">Back</a>
+  </div>
+
+  <div class="card-body">
+
+    {# Explainer for non-LAN data flow #}
+    <div class="d-flex align-items-start gap-3 p-3 rounded-3 mb-4 ts-soft-panel">
+      <div class="icon-frame" style="width:38px;height:38px;">
+        <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-shield-halved"/></svg>
+      </div>
+      <div style="flex:1;">
+        <div class="fw-bold mb-1" style="font-size:.88rem;">How this is used</div>
+        <div class="text-muted" style="font-size:.82rem;line-height:1.5;">
+          If the Barangay Police sub-station keeps a separate ThreaSense installation that is not connected to this
+          office over a network, they can export their incidents to a CSV file and hand it over on a USB drive.
+          Use this page to bring those records into this installation. Records already present here
+          (matched by Blotter Number) are skipped automatically — nothing gets duplicated or overwritten.
+        </div>
+      </div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label fw-semibold" for="csv_file">CSV file</label>
+      <input type="file" name="csv_file" id="csv_file" accept=".csv" class="form-control" required>
+      <div class="form-text">Only files exported from ThreaSense's "Export CSV" feature are supported.</div>
+
+      <div class="d-flex justify-content-end gap-2 mt-4">
+        <a class="btn btn-outline-secondary" href="{{ url_for('incidents') }}">Cancel</a>
+        <button class="btn btn-primary" type="submit">
+          <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-file-circle-plus"/></svg>
+          Import records
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}

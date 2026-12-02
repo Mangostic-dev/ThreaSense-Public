@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Audit Logs{% endblock %}
+{% block topbar_title %}Audit trail{% endblock %}
+{% block topbar_subtitle %}Full system activity log — Captain only{% endblock %}
+
+{% block content %}
+
+{# ── Action label map ── #}
+{% set action_map = {
+  'LOGIN':               {'label': 'Signed in',              'icon': 'right-to-bracket',   'color': '#15803d', 'bg': '#dcfce7'},
+  'LOGOUT':              {'label': 'Signed out',             'icon': 'right-from-bracket', 'color': '#6b7280', 'bg': '#f3f4f6'},
+  'ADD_INCIDENT':        {'label': 'Filed incident',         'icon': 'file-circle-plus',   'color': '#1d4ed8', 'bg': '#dbeafe'},
+  'EDIT_INCIDENT':       {'label': 'Edited incident',        'icon': 'pen-to-square',      'color': '#b45309', 'bg': '#fef3c7'},
+  'IMPORT_INCIDENTS':    {'label': 'Imported incidents',     'icon': 'file-circle-plus',   'color': '#0f766e', 'bg': '#ccfbf1'},
+  'EXPORT_INCIDENTS':    {'label': 'Exported incidents',     'icon': 'file-lines',         'color': '#475569', 'bg': '#e2e8f0'},
+  'ADD_RESIDENT':        {'label': 'Registered resident',    'icon': 'user-plus',          'color': '#0e6b5b', 'bg': '#ccfbf1'},
+  'EDIT_RESIDENT':       {'label': 'Updated resident',       'icon': 'user-pen',           'color': '#0284c7', 'bg': '#e0f2fe'},
+  'DEACTIVATE_RESIDENT': {'label': 'Deactivated resident',   'icon': 'user-slash',         'color': '#b91c1c', 'bg': '#fee2e2'},
+  'EXPORT_RESIDENTS':    {'label': 'Exported residents',     'icon': 'file-lines',         'color': '#475569', 'bg': '#e2e8f0'},
+  'ADD_USER':            {'label': 'Added account',          'icon': 'user-plus',          'color': '#6d28d9', 'bg': '#ede9fe'},
+  'EDIT_USER':           {'label': 'Updated account',        'icon': 'user-pen',           'color': '#0284c7', 'bg': '#e0f2fe'},
+  'DEACTIVATE_USER':     {'label': 'Deactivated account',    'icon': 'user-slash',         'color': '#b91c1c', 'bg': '#fee2e2'},
+  'GENERATE_PDF':        {'label': 'Generated PDF report',   'icon': 'file-pdf',           'color': '#0e6b5b', 'bg': '#ccfbf1'},
+} %}
+
+{% set module_colors = {
+  'Auth':      '#6b7280',
+  'Incidents': '#1d4ed8',
+  'Residents': '#0e6b5b',
+  'Users':     '#6d28d9',
+  'Reports':   '#0e6b5b',
+} %}
+
+<div class="card ts-beam">
+  <div class="card-header bg-white d-flex align-items-center gap-2">
+    <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-shield-halved"/></svg>
+    <span class="fw-semibold">System events</span>
+    <span class="ms-auto badge text-bg-light border">{{ logs|length }} entries</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light">
+          <tr>
+            <th style="width:180px;">Time (GMT+8)</th>
+            <th>User</th>
+            <th style="width:110px;">Module</th>
+            <th style="width:190px;">Action</th>
+            <th>Details</th>
+            <th style="width:110px;">IP Address</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in logs %}
+          {% set info = action_map.get(l.action) or {
+            'label': (l.action or 'Activity')|replace('_', ' ')|title,
+            'icon': 'circle-dot',
+            'color': '#6b7280',
+            'bg': '#f3f4f6'
+          } %}
+          {% set mcol = module_colors.get(l.module, '#475569') %}
+          <tr>
+            <td class="text-muted small" style="white-space:nowrap;"
+                title="{{ l.timestamp|pht('%Y-%m-%d %H:%M:%S') }} PHT">
+              {{ l.timestamp|pht }}
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#1a237e,#1565c0);
+                            color:#fff;font-weight:800;font-size:.72rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  {{ (l.username or '?')[0]|upper }}
+                </div>
+                <span class="fw-semibold small">{{ l.username or '—' }}</span>
+              </div>
+            </td>
+            <td>
+              <span class="badge ts-chip-color" style="--chip:{{ mcol }};">
+                {{ l.module or '—' }}
+              </span>
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="icon-frame" style="width:26px;height:26px;border-radius:7px;background:color-mix(in srgb, {{ info.color }} 14%, transparent);">
+                  <svg class="ts-icon ts-color-text" style="--chip:{{ info.color }};width:.8rem;height:.8rem;" aria-hidden="true"><use href="#icon-{{ info.icon }}"/></svg>
+                </div>
+                <span class="ts-color-text" style="--chip:{{ info.color }};font-size:.82rem;font-weight:600;">{{ info.label }}</span>
+              </div>
+            </td>
+            <td class="text-muted small" style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"
+                title="{{ l.details or '' }}">
+              {{ l.details or '—' }}
+            </td>
+            <td class="text-muted small" style="font-family:monospace;">{{ l.ip_address or '—' }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-5">
+              <svg class="ts-icon fa-2x mb-2 d-block opacity-25" width="1em" height="1em" aria-hidden="true"><use href="#icon-shield-halved"/></svg>
+              No activity logged yet.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

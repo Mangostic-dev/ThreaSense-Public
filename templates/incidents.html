@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% from '_severity_guide.html' import severity_help_button, severity_modal %}
+{% from '_badges.html' import severity_badge, status_badge %}
+{% block title %}Incidents{% endblock %}
+{% block topbar_title %}Incidents{% endblock %}
+{% block topbar_subtitle %}File, filter, and track blotter reports{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('export_incidents') }}">
+  <svg class="ts-icon me-1"><use href="#icon-file-lines"/></svg>Export CSV
+</a>
+{% if session.get('role') in ['captain','secretary'] %}
+<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('import_incidents') }}">
+  <svg class="ts-icon me-1"><use href="#icon-file-circle-plus"/></svg>Import CSV
+</a>
+{% endif %}
+<a class="btn btn-primary btn-sm" href="{{ url_for('add_incident') }}">
+  <svg class="ts-icon me-1"><use href="#icon-plus"/></svg>New incident
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="ts-purok-head">
+  <div>
+    <div class="ts-purok-eyebrow">Purok overview</div>
+    <h2 class="ts-purok-title">Incidents by purok</h2>
+  </div>
+  <span class="ts-purok-hint">
+    <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-circle-info"/></svg>
+    Hover a purok for the incident-type breakdown
+  </span>
+</div>
+<div class="ts-purok-grid mb-3">
+  {% for p in purok_breakdown %}
+  <a class="ts-purok-card{% if purok_filter == p.zone %} is-active{% endif %}{% if p.total == 0 %} is-empty{% endif %}"
+     href="{{ url_for('incidents', purok=p.zone, status=status_filter, severity=severity_filter, type=type_filter, q=q) }}"
+     data-ts-purok-pop="purok-pop-{{ loop.index }}"
+     aria-label="{{ p.zone }} — {{ p.total }} incident{{ 's' if p.total != 1 }}. Hover for the type breakdown.">
+    <div class="ts-purok-card-top">
+      <span class="ts-purok-name">{{ p.zone }}</span>
+      <span class="ts-purok-count">{{ p.total }}</span>
+    </div>
+    <div class="ts-purok-meter"><span style="width: {{ p.share }}%"></span></div>
+    <div class="ts-purok-card-foot">
+      <span class="ts-purok-open">{{ p.open }} open</span>
+      <span class="ts-purok-top-type">{{ p.top_type or 'No incidents' }}</span>
+    </div>
+  </a>
+  <template id="purok-pop-{{ loop.index }}">
+    <div class="ts-purok-pop-head">
+      <span>{{ p.zone }}</span>
+      <span class="ts-purok-pop-total">{{ p.total }} incident{{ 's' if p.total != 1 }}</span>
+    </div>
+    {% if p.types %}
+    <div class="ts-purok-pop-list">
+      {% for t in p.types %}
+      <div class="ts-purok-type">
+        <div class="ts-purok-type-row">
+          <span class="ts-purok-type-name">{{ t.type }}</span>
+          <span class="ts-purok-type-count">{{ t.count }}</span>
+        </div>
+        <div class="ts-purok-type-meter"><span style="width: {{ t.pct }}%"></span></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="ts-purok-pop-foot">{{ p.open }} open / ongoing · Click the card to filter the list</div>
+    {% else %}
+    <div class="ts-purok-pop-empty">No incidents recorded in this purok.</div>
+    {% endif %}
+  </template>
+  {% endfor %}
+</div>
+
+<div class="card ts-beam">
+  <div class="card-header">
+    <form class="d-flex flex-wrap gap-2 align-items-center" method="GET">
+      {% if purok_filter %}<input type="hidden" name="purok" value="{{ purok_filter }}">{% endif %}
+      <input class="form-control form-control-sm" name="q" placeholder="Search blotter, names, type…" aria-label="Search incidents" value="{{ q or '' }}" style="min-width: 220px;">
+      <select class="form-select form-select-sm" name="status" aria-label="Filter by status" style="min-width: 140px;">
+        <option value="" {% if not status_filter %}selected{% endif %}>All statuses</option>
+        {% for st in ['Open','Ongoing','Resolved','Closed'] %}
+          <option value="{{ st }}" {% if status_filter==st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-select form-select-sm" name="severity" aria-label="Filter by severity" style="min-width: 140px;">
+        <option value="" {% if not severity_filter %}selected{% endif %}>All severity</option>
+        {% for sv in ['Critical','High','Medium','Low'] %}
+          <option value="{{ sv }}" {% if severity_filter==sv %}selected{% endif %}>{{ sv }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-select form-select-sm" name="type" aria-label="Filter by incident type" style="min-width: 180px;">
+        <option value="" {% if not type_filter %}selected{% endif %}>All types</option>
+        {% for t in types %}
+          <option value="{{ t }}" {% if type_filter==t %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-sm btn-primary" type="submit"><svg class="ts-icon me-1"><use href="#icon-filter"/></svg>Filter</button>
+      {% if status_filter or q or severity_filter or type_filter or purok_filter %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('incidents') }}">Clear</a>
+      {% endif %}
+      {% if purok_filter %}
+        <a class="badge text-bg-primary text-decoration-none d-inline-flex align-items-center gap-1 py-2 px-3"
+           href="{{ url_for('incidents', q=q, status=status_filter, severity=severity_filter, type=type_filter) }}"
+           title="Remove the purok filter" aria-label="Remove the {{ purok_filter }} filter">
+          Purok: {{ purok_filter }} <span aria-hidden="true">&times;</span>
+        </a>
+      {% endif %}
+      <span class="ms-auto small text-muted">{{ total }} record{{ 's' if total != 1 }}{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</span>
+    </form>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive ts-stack-wrap">
+      <table class="table table-hover mb-0 align-middle ts-stack">
+        <thead>
+          <tr>
+            <th>Blotter</th>
+            <th>Type</th>
+            <th>Purok</th>
+            <th>Severity {{ severity_help_button() }}</th>
+            <th>Status</th>
+            <th>Date filed</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inc in incidents %}
+          <tr>
+            <td class="fw-semibold" data-label="Blotter">{{ inc.blotter_no }}</td>
+            <td data-label="Type">{{ inc.incident_type }}</td>
+            <td class="ts-nowrap" data-label="Purok">{{ inc.zone or '—' }}</td>
+            <td data-label="Severity">{{ severity_badge(inc.severity) }}</td>
+            <td data-label="Status">{{ status_badge(inc.status) }}</td>
+            <td class="text-muted small" data-label="Date filed">{{ inc.created_at|pht('%b %d, %Y') if inc.created_at else '-' }}</td>
+            <td class="text-end ts-stack-actions" data-label="Actions">
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('view_incident', token=enc_id(inc.id)) }}">View</a>
+              {% if session.get('role') in ['captain','secretary'] %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edit_incident', token=enc_id(inc.id)) }}">Edit</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="7" class="text-center text-muted py-4">No incidents found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 border-top">
+      <span class="small text-muted">Showing {{ incidents|length }} of {{ total }}</span>
+      <div class="btn-group btn-group-sm">
+        {% if page > 1 %}
+          <a class="btn btn-outline-secondary" href="{{ url_for('incidents', q=q, status=status_filter, severity=severity_filter, type=type_filter, purok=purok_filter, page=page-1) }}">Previous</a>
+        {% else %}
+          <span class="btn btn-outline-secondary disabled">Previous</span>
+        {% endif %}
+        {% if page < pages %}
+          <a class="btn btn-outline-secondary" href="{{ url_for('incidents', q=q, status=status_filter, severity=severity_filter, type=type_filter, purok=purok_filter, page=page+1) }}">Next</a>
+        {% else %}
+          <span class="btn btn-outline-secondary disabled">Next</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{{ severity_modal() }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var triggers = document.querySelectorAll('[data-ts-purok-pop]');
+  if (!triggers.length || !window.bootstrap || !window.bootstrap.Popover) return;
+  triggers.forEach(function (el) {
+    var src = document.getElementById(el.getAttribute('data-ts-purok-pop'));
+    if (!src) return;
+    new bootstrap.Popover(el, {
+      trigger: 'hover focus',
+      placement: 'bottom',
+      html: true,
+      container: 'body',
+      customClass: 'ts-purok-popover',
+      delay: { show: 90, hide: 140 },
+      content: function () { return src.innerHTML; }
+    });
+  });
+})();
+</script>
+{% endblock %}

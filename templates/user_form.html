@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Add User{% endblock %}
+{% block topbar_title %}Add user{% endblock %}
+{% block topbar_subtitle %}Create an account for staff{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:860px;">
+  <div class="card-header bg-white d-flex align-items-center justify-content-between">
+    <div class="fw-semibold"><svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-plus"/></svg>New staff account</div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('users') }}">Back</a>
+  </div>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="uf_name">Full name <span class="text-muted fw-normal">(display name)</span></label>
+          <input class="form-control" id="uf_name" name="full_name" placeholder="e.g., Sec. Maria Dela Cruz"
+                 value="{{ form_data.full_name if form_data else '' }}">
+          <div class="form-text">This is what appears on the dashboard and reports.</div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="uf_role">Role *</label>
+          <select class="form-select" id="uf_role" name="role" required>
+            <option value="secretary" {% if form_data and form_data.role=='secretary' %}selected{% endif %}>Secretary</option>
+            <option value="captain"   {% if form_data and form_data.role=='captain'   %}selected{% endif %}>Captain</option>
+
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label fw-semibold" for="uf_username">Username *</label>
+          <input class="form-control" id="uf_username" name="username" required placeholder="e.g., sec.delacruz"
+                 value="{{ form_data.username if form_data else '' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="newpw">Password *</label>
+          <div class="input-group">
+            <input class="form-control" type="password" name="password" id="newpw" required minlength="10" placeholder="At least 10 characters">
+            <button type="button" class="btn btn-outline-secondary" onclick="toggleVis('newpw','ei1')">
+              <svg class="ts-icon" id="ei1" width="1em" height="1em" aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Security gate ── -->
+      <hr class="my-4">
+      <div class="d-flex align-items-start gap-3 p-3 rounded-3 ts-soft-panel">
+        <div class="icon-frame" style="width:36px;height:36px;">
+          <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-shield-halved"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div class="fw-bold mb-1" style="font-size:.88rem;">Security verification required</div>
+          <div class="text-muted mb-2" style="font-size:.8rem;">
+            To create a new account, enter <strong>your own (Captain's)</strong> current password below.
+          </div>
+          <div class="input-group" style="max-width:320px;">
+            <span class="input-group-text"><svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-lock"/></svg></span>
+            <input type="password" name="confirm_password" class="form-control" id="confpw"
+                   placeholder="Your password" aria-label="Your current password" required autocomplete="current-password">
+            <button type="button" class="btn btn-outline-secondary" onclick="toggleVis('confpw','ei2')">
+              <svg class="ts-icon" id="ei2" width="1em" height="1em" aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-end gap-2">
+      <a class="btn btn-outline-secondary" href="{{ url_for('users') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-plus"/></svg>Create account
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleVis(inputId, iconId) {
+  const inp = document.getElementById(inputId), ic = document.getElementById(iconId);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  ic.querySelector('use').setAttribute('href', inp.type === 'password' ? '#icon-eye' : '#icon-eye-slash');
+}
+</script>
+{% endblock %}

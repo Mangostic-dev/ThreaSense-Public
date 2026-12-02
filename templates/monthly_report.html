@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% from '_badges.html' import severity_badge, status_badge %}
+{% block title %}Monthly report{% endblock %}
+{% block topbar_title %}Monthly incident report{% endblock %}
+{% block topbar_subtitle %}{{ month_name }} {{ year }} · {{ total }} incident(s){% endblock %}
+
+{% block topbar_actions %}{% endblock %}
+
+{% block content %}
+<div class="card ts-beam mb-3">
+  <div class="card-header bg-white d-flex flex-wrap gap-2 align-items-center justify-content-between">
+    <div class="fw-semibold"><svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-calendar-days"/></svg>Select month</div>
+    <form class="d-flex flex-wrap gap-2 align-items-center" method="GET">
+      <select class="form-select form-select-sm" name="month" aria-label="Report month" style="min-width: 160px;">
+        {% for m in range(1,13) %}
+          <option value="{{ m }}" {% if m==month %}selected{% endif %}>
+            {{ ['January','February','March','April','May','June','July','August','September','October','November','December'][m-1] }}
+          </option>
+        {% endfor %}
+      </select>
+      <input class="form-control form-control-sm" name="year" value="{{ year }}" aria-label="Report year" inputmode="numeric" style="width: 110px;" />
+      <button class="btn btn-sm btn-primary" type="submit"><svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-rotate"/></svg>Load</button>
+    </form>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-3">
+        <div class="ts-kpi">
+          <div class="text-muted small">Total incidents</div>
+          <div class="v">{{ total }}</div>
+        </div>
+      </div>
+      <div class="col-md-9">
+        <div class="card">
+          <div class="card-header bg-white"><svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-chart-column"/></svg>Breakdown (top)</div>
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="ts-breakdown">
+                  <div class="ts-breakdown-title">By type</div>
+                  {% for k,v in type_counts.items() %}
+                    <div class="ts-breakdown-row">
+                      <span class="ts-breakdown-label">{{ k }}</span>
+                      <span class="ts-breakdown-count">{{ v }}</span>
+                    </div>
+                  {% else %}
+                    <div class="text-muted small py-2">No data.</div>
+                  {% endfor %}
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="ts-breakdown">
+                  <div class="ts-breakdown-title">By status</div>
+                  {% for k,v in status_counts.items() %}
+                    <div class="ts-breakdown-row">
+                      <span class="ts-breakdown-label">{{ status_badge(k) }}</span>
+                      <span class="ts-breakdown-count">{{ v }}</span>
+                    </div>
+                  {% else %}
+                    <div class="text-muted small py-2">No data.</div>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header bg-white fw-semibold">
+    <svg class="ts-icon me-2 text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-list"/></svg>Incidents in {{ month_name }} {{ year }}
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive ts-stack-wrap">
+      <table class="table table-hover mb-0 align-middle ts-stack">
+        <thead class="table-light">
+          <tr>
+            <th>Blotter</th>
+            <th>Type</th>
+            <th>Purok</th>
+            <th>Status</th>
+            <th>Severity</th>
+            <th>Responder</th>
+            <th>Date filed</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for inc in incidents %}
+          <tr>
+            <td class="fw-semibold" data-label="Blotter">{{ inc.blotter_no }}</td>
+            <td data-label="Type">{{ inc.incident_type }}</td>
+            <td class="ts-nowrap" data-label="Purok">{{ inc.zone or '—' }}</td>
+            <td data-label="Status">{{ status_badge(inc.status) }}</td>
+            <td data-label="Severity">{{ severity_badge(inc.severity) }}</td>
+            <td data-label="Responder">{{ inc.responder or '—' }}</td>
+            <td class="text-muted small" data-label="Date filed">{{ inc.created_at|pht('%b %d, %Y') if inc.created_at else '-' }}</td>
+            <td class="text-end ts-stack-actions" data-label="Action">
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('view_incident', token=enc_id(inc.id)) }}">View</a>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-4">No incidents for this month.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

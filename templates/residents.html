@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% block title %}Residents{% endblock %}
+{% block topbar_title %}Resident Management{% endblock %}
+{% block topbar_subtitle %}Manage and view all barangay residents{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-outline-secondary btn-sm" href="{{ url_for('export_residents') }}">
+  <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-file-lines"/></svg>Export CSV
+</a>
+<a class="btn btn-primary btn-sm" href="{{ url_for('add_resident') }}">
+  <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-plus"/></svg>Add Resident
+</a>
+{% endblock %}
+
+{% block content %}
+
+{# ── KPI cards ── #}
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ('TOTAL RESIDENTS', total,       '#1565c0', '#e3f0ff', '#icon-resident'),
+    ('ACTIVE',          active_count,'#2e7d32', '#e8f5e9', '#icon-circle-check'),
+    ('HOUSEHOLDS',      households,  '#e65100', '#fff3e0', '#icon-building-columns'),
+    ('NEW THIS MONTH',  new_month,   '#6a1b9a', '#f3e5f5', '#icon-calendar-days'),
+  ] %}
+  {% for label, value, color, bg, icon in cards %}
+  <div class="col-6 col-lg-3">
+    <div class="ts-kpi ts-beam">
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <div class="text-muted fw-semibold" style="font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;">{{ label }}</div>
+        <span class="ts-kpi-icon" style="background:{{ bg }};color:{{ color }};">
+          <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="{{ icon }}"/></svg>
+        </span>
+      </div>
+      <div class="v" style="--kpi-color:{{ color }};">{{ value }}</div>
+      <div class="text-muted mt-1" style="font-size:.72rem;">Registry snapshot</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ── Table card ── #}
+<div class="card ts-beam">
+  <div class="card-header bg-white border-bottom py-3">
+    <form class="d-flex flex-wrap align-items-center gap-2" method="GET">
+      <div class="input-group" style="max-width:420px;flex:1;">
+        <span class="input-group-text bg-white border-end-0">
+          <svg class="ts-icon text-muted" width="1em" height="1em" aria-hidden="true"><use href="#icon-filter"/></svg>
+        </span>
+        <input class="form-control border-start-0 ps-0" name="q" aria-label="Search residents by name, contact, or purok" placeholder="Search by name, contact, or purok…" value="{{ q or '' }}">
+      </div>
+      <select class="form-select form-select-sm" name="purok" aria-label="Filter residents by purok" style="width:auto;">
+        <option value="">All Puroks</option>
+        {% for p in puroks %}
+          <option value="{{ p }}" {% if purok_filter==p %}selected{% endif %}>{{ p }}</option>
+        {% endfor %}
+      </select>
+      <select class="form-select form-select-sm" name="status" aria-label="Filter residents by status" style="width:auto;">
+        <option value="">All Status</option>
+        <option value="Active"   {% if status_filter=='Active'   %}selected{% endif %}>Active</option>
+        <option value="Inactive" {% if status_filter=='Inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+      <button class="btn btn-sm btn-primary" type="submit">Filter</button>
+      {% if q or purok_filter or status_filter %}
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('residents') }}">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="card-body p-0">
+    <div class="px-3 py-2 border-bottom" style="font-size:.8rem;color:#6b7280;">
+      Showing {{ residents|length }} of {{ shown_total }} resident{{ 's' if shown_total != 1 }}{% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}
+    </div>
+    <div class="table-responsive ts-stack-wrap">
+      <table class="table table-hover mb-0 align-middle ts-stack">
+        <thead class="table-light">
+          <tr>
+            <th>Resident</th>
+            <th>Age</th>
+            <th>Gender</th>
+            <th>Civil Status</th>
+            <th>Purok</th>
+            <th>Contact</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in residents %}
+          <tr>
+            <td data-label="Resident">
+              <div class="d-flex align-items-center gap-2">
+                <span class="ts-avatar-icon">
+                  <svg class="ts-icon" aria-hidden="true"><use href="#icon-resident"/></svg>
+                </span>
+                <div>
+                  <div class="fw-semibold" style="font-size:.88rem;">{{ r.full_name or '—' }}</div>
+                  <div class="text-muted" style="font-size:.72rem;font-family:var(--ts-font-mono);">{{ r.code }}</div>
+                  {% if r.is_household_head %}
+                    <div style="font-size:.72rem;color:#1565c0;font-weight:600;">Household Head</div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td class="text-muted small" data-label="Age">
+              {{ calc_age(r.birthday) if r.birthday else '—' }}
+            </td>
+            <td class="small" data-label="Gender">{{ r.gender or '—' }}</td>
+            <td class="small" data-label="Civil status">{{ r.civil_status or '—' }}</td>
+            <td class="small" data-label="Purok">{{ r.purok or '—' }}</td>
+            <td class="small text-muted" style="font-family:monospace;" data-label="Contact">{{ r.contact or '—' }}</td>
+            <td data-label="Status">
+              {% if r.status == 'Active' %}
+                <span class="badge text-bg-success">Active</span>
+              {% else %}
+                <span class="badge text-bg-secondary">Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-end ts-stack-actions" data-label="Actions">
+              <div class="d-flex justify-content-end gap-1">
+                <a href="{{ url_for('view_resident_profile', token=enc_id(r.id)) }}"
+                   class="btn btn-sm btn-outline-primary" title="View">
+                  <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-eye"/></svg>
+                </a>
+                <a href="{{ url_for('edit_resident', token=enc_id(r.id)) }}"
+                   class="btn btn-sm btn-outline-secondary" title="Edit">
+                  <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-pen"/></svg>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted py-5">
+              <svg class="ts-icon fa-2x mb-2 d-block mx-auto opacity-25" width="2em" height="2em" aria-hidden="true"><use href="#icon-resident"/></svg>
+              No residents found.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pages > 1 %}
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 border-top">
+      <span class="small text-muted">Showing {{ residents|length }} of {{ shown_total }}</span>
+      <div class="btn-group btn-group-sm">
+        {% if page > 1 %}
+          <a class="btn btn-outline-secondary" href="{{ url_for('residents', q=q, purok=purok_filter, status=status_filter, page=page-1) }}">Previous</a>
+        {% else %}
+          <span class="btn btn-outline-secondary disabled">Previous</span>
+        {% endif %}
+        {% if page < pages %}
+          <a class="btn btn-outline-secondary" href="{{ url_for('residents', q=q, purok=purok_filter, status=status_filter, page=page+1) }}">Next</a>
+        {% else %}
+          <span class="btn btn-outline-secondary disabled">Next</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThreaSense – Sign in</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='logos/threasense.png') }}">
+<link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100%;}
+body{
+  font-family:'Instrument Sans','Segoe UI',system-ui,-apple-system,sans-serif;
+  min-height:100vh;display:flex;background:#060a13;color:#e8eefc;
+  -webkit-font-smoothing:antialiased;
+}
+.left-panel{
+  width:48%;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:56px 44px;text-align:center;
+  background:
+    radial-gradient(760px 460px at 18% 6%, rgba(14,107,91,.55), transparent 58%),
+    radial-gradient(620px 380px at 92% 92%, rgba(14,116,144,.28), transparent 52%),
+    radial-gradient(520px 320px at 88% 8%, rgba(233,185,73,.14), transparent 55%),
+    #07110e;
+}
+.left-panel::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(148,163,184,.10) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(148,163,184,.10) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at center,#000 30%,transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 78%);
+  animation:gridshift 20s linear infinite;
+}
+@keyframes gridshift{to{background-position:44px 44px;}}
+.brand-line{
+  color:rgba(255,255,255,.5);font-size:.7rem;text-transform:uppercase;letter-spacing:.28em;
+  margin-bottom:30px;position:relative;z-index:1;display:flex;align-items:center;gap:14px;width:100%;max-width:360px;
+}
+.brand-line::before,.brand-line::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.14);}
+
+/* Logo lockup — fixed size boxes so images always match */
+.logo-lockup{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:26px;}
+.logo-mark{
+  width:92px;height:92px;border-radius:24px;overflow:hidden;flex:0 0 auto;
+  background:#05080f;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 0 0 8px rgba(16,185,129,.06), 0 24px 56px rgba(0,0,0,.55);
+  display:flex;
+}
+.logo-mark img{width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 0%;transform:scale(1.07);transform-origin:50% 0%;display:block;}
+.logo-seal{
+  width:64px;height:64px;border-radius:50%;overflow:hidden;flex:0 0 auto;
+  background:#fff;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 12px 30px rgba(0,0,0,.42);
+}
+.logo-seal img{width:100%;height:100%;object-fit:contain;display:block;}
+
+.sys-name{text-align:center;position:relative;z-index:1;}
+.sys-name h1{
+  font-family:'Instrument Serif',Georgia,serif;
+  font-size:2.75rem;font-weight:400;letter-spacing:.005em;margin-bottom:8px;
+  background:linear-gradient(90deg,#7dd3c7,#fff 45%,#e9c46a 70%,#7dd3c7);
+  background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:shine 6s linear infinite;
+}
+@keyframes shine{to{background-position:200% center;}}
+.sys-name p{color:rgba(255,255,255,.52);font-size:.7rem;text-transform:uppercase;letter-spacing:.26em;}
+
+.hero-copy{
+  position:relative;z-index:1;max-width:360px;margin:22px auto 0;
+  color:rgba(255,255,255,.62);font-size:.86rem;line-height:1.75;
+}
+.sec-badges{display:flex;flex-direction:column;gap:8px;width:100%;max-width:360px;position:relative;z-index:1;margin-top:28px;}
+.sec-badge{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;padding:9px 14px;display:flex;align-items:center;gap:10px;
+  color:rgba(255,255,255,.8);font-size:.76rem;font-weight:500;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.sec-badge svg{color:#5eead4;}
+
+.right-panel{flex:1;display:flex;align-items:center;justify-content:center;padding:48px;background:
+  radial-gradient(620px 340px at 100% 0%, rgba(14,107,91,.07), transparent 60%),
+  #f6f5f0;color:#141814;}
+.login-box{
+  width:100%;max-width:424px;position:relative;background:#fffefb;border:1px solid #e5e1d7;
+  border-radius:24px;padding:34px;box-shadow:0 30px 80px -30px rgba(30,35,25,.28);
+}
+.login-box::before{
+  content:'';position:absolute;inset:-1px;border-radius:24px;padding:1px;pointer-events:none;
+  background:linear-gradient(120deg, transparent, rgba(14,107,91,.55), rgba(233,185,73,.5), transparent);
+  mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite:exclude;-webkit-mask-composite:xor;opacity:.55;
+}
+.mobile-brand{display:none;align-items:center;gap:12px;margin-bottom:22px;}
+.mobile-brand .logo-mark{width:48px;height:48px;border-radius:14px;box-shadow:none;}
+.mobile-brand .logo-seal{width:40px;height:40px;box-shadow:none;}
+.mobile-brand .m-name{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:1.25rem;letter-spacing:.005em;}
+.mobile-brand .m-sub{font-size:.66rem;text-transform:uppercase;letter-spacing:.16em;color:#6c736a;}
+.welcome-heading{font-family:'Instrument Serif',Georgia,serif;font-size:2rem;font-weight:400;color:#141814;margin-bottom:8px;letter-spacing:.005em;}
+.welcome-sub{color:#6c736a;font-size:.86rem;margin-bottom:26px;line-height:1.7;}
+.form-label{font-weight:700;font-size:.7rem;color:#6c736a;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;display:block;}
+.input-group{display:flex;}
+.input-group-text{border-radius:11px 0 0 11px;border:1px solid #e5e1d7;border-right:none;background:#f5f3ed;color:#8a9187;display:flex;align-items:center;padding:0 .7rem;}
+.form-control{
+  flex:1;width:100%;min-width:0;border-radius:0 11px 11px 0;border:1px solid #e5e1d7;border-left:none;
+  padding:12px 14px;font-size:.9rem;color:#141814;background:#fffefb;outline:none;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.form-control::placeholder{color:#a3a89e;}
+.form-control:focus{border-color:#0e6b5b;box-shadow:none;}
+.input-group:focus-within .input-group-text,.input-group:focus-within .form-control{border-color:#0e6b5b;}
+.show-pw-btn{
+  border-radius:0 11px 11px 0 !important;border:1px solid #e5e1d7;border-left:none;
+  background:#f5f3ed;color:#8a9187;padding:0 .8rem;display:flex;align-items:center;
+}
+.show-pw-btn:hover{color:#0e6b5b;}
+.btn-signin{
+  background:linear-gradient(135deg,#0e6b5b,#148a75);border:none;border-radius:12px;padding:13px;
+  font-size:.92rem;font-weight:700;color:#fff;width:100%;margin-top:6px;
+  box-shadow:0 14px 30px -12px rgba(14,107,91,.65);
+  display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+  transition:filter .16s ease,transform .16s ease;
+}
+.btn-signin:hover{filter:brightness(1.06);transform:translateY(-1px);color:#fff;}
+.privacy-note{text-align:center;color:#5f665d;font-size:.74rem;margin-top:24px;line-height:1.8;border-top:1px solid #ece9e1;padding-top:18px;}
+.alert{border-radius:11px;font-size:.82rem;padding:.65rem .85rem;}
+.login-error{
+  display:none;margin:16px 0 0;padding:.68rem .88rem;border-radius:11px;
+  background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;
+  font-size:.82rem;font-weight:600;line-height:1.45;
+}
+.login-error.show{display:block;}
+.btn-signin:disabled{opacity:.72;cursor:progress;transform:none;}
+
+/* Corner toast — appears on sign-in and sign-out, never covers the page */
+.login-toast-stack{
+  position:fixed;top:1.15rem;right:1.15rem;z-index:2000;
+  display:flex;flex-direction:column;gap:.6rem;align-items:flex-end;
+  width:min(390px,calc(100vw - 1.6rem));
+  pointer-events:none;
+}
+.login-toast{
+  position:relative;width:100%;pointer-events:auto;overflow:hidden;
+  display:flex;align-items:center;gap:.78rem;
+  padding:.95rem 2.55rem 1.15rem 1rem;
+  background:#fffefb;color:#141814;
+  border:1px solid #e5e1d7;border-radius:16px;
+  box-shadow:0 24px 60px -18px rgba(0,0,0,.42);
+  animation:toastIn .35s cubic-bezier(.2,.9,.2,1) both;
+}
+.login-toast.leaving{opacity:0;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease;}
+.login-toast-icon{
+  width:40px;height:40px;flex:0 0 auto;border-radius:50%;
+  display:grid;place-items:center;
+}
+.login-toast.is-success .login-toast-icon{color:#16a34a;background:rgba(34,197,94,.14);}
+.login-toast.is-info .login-toast-icon{color:#0e6b5b;background:rgba(14,107,91,.12);}
+.login-toast-icon svg{width:22px;height:22px;}
+.login-toast.is-success .login-toast-icon svg{
+  stroke-dasharray:34;stroke-dashoffset:34;
+  animation:toastCheck .45s .1s ease forwards;
+}
+.login-toast-copy{min-width:0;}
+.login-toast-copy strong{
+  display:block;font-size:.92rem;font-weight:750;color:#141814;letter-spacing:-.01em;
+}
+.login-toast-copy span{
+  display:block;font-size:.76rem;color:#6c736a;margin-top:.08rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.login-toast-close{
+  position:absolute;top:.42rem;right:.48rem;width:26px;height:26px;
+  border:0;border-radius:8px;background:transparent;color:#8a9187;
+  font-size:1.1rem;line-height:1;display:grid;place-items:center;cursor:pointer;
+}
+.login-toast-close:hover{background:#f5f3ed;color:#141814;}
+.login-toast-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#f5f3ed;}
+.login-toast-bar span{
+  display:block;height:100%;width:100%;transform-origin:left center;
+  background:linear-gradient(90deg,#0e6b5b,#2dd4bf);
+  animation:toastBar var(--toast-duration,2500ms) linear forwards;
+}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.97);}to{opacity:1;transform:none;}}
+@keyframes toastCheck{to{stroke-dashoffset:0;}}
+@keyframes toastBar{from{transform:scaleX(1);}to{transform:scaleX(0);}}
+@media (max-width:520px){
+  .login-toast-stack{top:.75rem;right:.75rem;left:.75rem;width:auto;align-items:stretch;}
+}
+@media (prefers-reduced-motion: reduce){
+  .login-toast,.login-toast-icon svg,.login-toast-bar span{animation-duration:.001ms !important;}
+}
+.ts-icon{width:1em;height:1em;fill:currentColor;stroke:currentColor;display:inline-block;vertical-align:-.125em;flex-shrink:0;}
+.sec-badge .ts-icon{width:1rem;height:1rem;}
+
+@media(max-width:900px){
+  body{flex-direction:column;}
+  .left-panel{width:100%;padding:40px 24px 34px;}
+  .sec-badges{display:none;}
+  .hero-copy{display:none;}
+  .right-panel{padding:0 20px 44px;background:transparent;}
+  .login-box{box-shadow:0 24px 60px -30px rgba(15,23,42,.35);}
+  .mobile-brand{display:flex;}
+  .logo-lockup .logo-mark{width:76px;height:76px;border-radius:20px;}
+  .logo-lockup .logo-seal{width:52px;height:52px;}
+  .brand-line{margin-bottom:22px;}
+}
+@media(max-width:420px){
+  .login-box{padding:24px 20px;}
+  .sys-name h1{font-size:1.9rem;}
+  .logo-mark{width:64px;height:64px;border-radius:18px;}
+}
+</style>
+</head>
+<body>
+{% include "_sprite.html" %}
+<div class="left-panel">
+  <div class="brand-line">Barangay · ThreaSense</div>
+
+  <div class="logo-lockup">
+    <span class="logo-mark">
+      <img src="{{ url_for('static', filename='logos/threasense.png') }}" alt="ThreaSense logo" width="92" height="92">
+    </span>
+    <span class="logo-seal">
+      <img src="{{ url_for('static', filename='logos/barangay.png') }}" alt="Barangay seal" width="64" height="64">
+    </span>
+  </div>
+
+  <div class="sys-name">
+    <h1>ThreaSense</h1>
+    <p>Barangay Intelligence System</p>
+  </div>
+
+  <p class="hero-copy">Record incidents, monitor purok risk, and keep every barangay record accurate — in one secure command center.</p>
+
+  <div class="sec-badges">
+    <div class="sec-badge"><svg class="ts-icon"><use href="#icon-shield-halved"/></svg><span>Zero-Trust Security Architecture</span></div>
+    <div class="sec-badge"><svg class="ts-icon"><use href="#icon-lock"/></svg><span>AES-256 Field Encryption</span></div>
+    <div class="sec-badge"><svg class="ts-icon"><use href="#icon-scroll"/></svg><span>Tamper-Evident Audit Trail</span></div>
+    <div class="sec-badge"><svg class="ts-icon"><use href="#icon-user-shield"/></svg><span>Role-Based Access Control</span></div>
+    <div class="sec-badge"><svg class="ts-icon"><use href="#icon-gavel"/></svg><span>RA 10173 Data Privacy Compliant</span></div>
+  </div>
+</div>
+
+<div class="right-panel">
+  <div class="login-box">
+    <div class="mobile-brand">
+      <span class="logo-mark">
+        <img src="{{ url_for('static', filename='logos/threasense.png') }}" alt="ThreaSense logo" width="48" height="48">
+      </span>
+      <span class="logo-seal">
+        <img src="{{ url_for('static', filename='logos/barangay.png') }}" alt="Barangay seal" width="40" height="40">
+      </span>
+      <div>
+        <div class="m-name">ThreaSense</div>
+        <div class="m-sub">Barangay Intelligence</div>
+      </div>
+    </div>
+
+    <div class="welcome-heading">Welcome back</div>
+    <p class="welcome-sub">Sign in to file blotters, monitor purok risk, and keep the barangay record accurate.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+      <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+        {{ msg }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="login-error" id="login-error" role="alert" aria-live="assertive"></div>
+
+    <form method="POST" id="login-form" autocomplete="on">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="mb-3">
+        <label class="form-label" for="username">Username</label>
+        <div class="input-group">
+          <span class="input-group-text"><svg class="ts-icon"><use href="#icon-user"/></svg></span>
+          <input id="username" type="text" name="username" class="form-control" placeholder="Enter your username" required autofocus>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label" for="pw">Password</label>
+        <div class="input-group">
+          <span class="input-group-text"><svg class="ts-icon"><use href="#icon-lock"/></svg></span>
+          <input type="password" name="password" class="form-control" id="pw" placeholder="Enter your password" required>
+          <button type="button" class="btn show-pw-btn" onclick="togglePw()" aria-label="Show password">
+            <svg class="ts-icon" id="pwi"><use href="#icon-eye"/></svg>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-signin">
+        <svg class="ts-icon"><use href="#icon-right-to-bracket"/></svg>Sign in
+      </button>
+    </form>
+
+    <div class="privacy-note">
+      Protected under <strong>RA 10173</strong> (Data Privacy Act of 2012).<br>
+      Unauthorized access is prohibited.
+    </div>
+  </div>
+</div>
+
+<div class="login-toast-stack" id="loginToastStack" aria-live="polite" aria-atomic="false"></div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script>
+function togglePw(){
+  const pw=document.getElementById('pw');
+  pw.type = pw.type==='password' ? 'text' : 'password';
+  document.querySelector('#pwi use').setAttribute('href', pw.type==='password' ? '#icon-eye' : '#icon-eye-slash');
+}
+
+(function () {
+  const stack = document.getElementById('loginToastStack');
+  if (!stack) return;
+
+  const ICONS = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>'
+  };
+
+  function showToast(opts) {
+    opts = opts || {};
+    const tone = opts.tone === 'success' ? 'success' : 'info';
+    const duration = Number(opts.duration) || 2500;
+    const toast = document.createElement('div');
+    toast.className = 'login-toast is-' + tone;
+    toast.style.setProperty('--toast-duration', duration + 'ms');
+    toast.setAttribute('role', 'status');
+    toast.innerHTML =
+      '<span class="login-toast-icon" aria-hidden="true">' + (ICONS[tone] || ICONS.info) + '</span>' +
+      '<div class="login-toast-copy"><strong></strong><span></span></div>' +
+      (opts.closable === false ? '' : '<button type="button" class="login-toast-close" aria-label="Dismiss notification">&times;</button>') +
+      '<span class="login-toast-bar" aria-hidden="true"><span></span></span>';
+    toast.querySelector('strong').textContent = opts.title || '';
+    toast.querySelector('.login-toast-copy span').textContent = opts.message || '';
+
+    let closed = false;
+    function dismiss(after) {
+      if (closed) return;
+      closed = true;
+      toast.classList.add('leaving');
+      window.setTimeout(function () {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+        if (typeof after === 'function') after();
+      }, 240);
+    }
+
+    const closeBtn = toast.querySelector('.login-toast-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', function () { dismiss(opts.onDismiss); });
+    }
+
+    stack.appendChild(toast);
+    if (opts.autoClose !== false) {
+      window.setTimeout(function () { dismiss(opts.onDismiss); }, duration);
+    }
+    return { dismiss: dismiss, element: toast };
+  }
+
+  {% if logged_out %}
+  showToast({
+    title: 'Logged out',
+    message: 'You have been signed out securely.',
+    tone: 'info',
+    duration: 3200,
+    closable: true
+  });
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  {% endif %}
+
+  const form = document.getElementById('login-form');
+  const errorBox = document.getElementById('login-error');
+  if (!form || !errorBox || !window.fetch || !window.FormData) return;
+
+  const btn = form.querySelector('button[type="submit"]');
+  const btnHtml = btn ? btn.innerHTML : '';
+  const reduceMotion = window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    errorBox.classList.remove('show');
+    errorBox.textContent = '';
+    if (btn) btn.disabled = true;
+
+    fetch(form.action || window.location.href, {
+      method: 'POST',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json'
+      },
+      body: new FormData(form),
+      credentials: 'same-origin'
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { res: res, data: data };
+      });
+    }).then(function (result) {
+      if (!result.res.ok || !result.data.ok) {
+        errorBox.textContent = result.data.error || 'Unable to sign in. Please try again.';
+        errorBox.classList.add('show');
+        if (btn) { btn.disabled = false; btn.innerHTML = btnHtml; }
+        return;
+      }
+      showToast({
+        title: 'Login successful',
+        message: 'Welcome back, ' + (result.data.name || ''),
+        tone: 'success',
+        duration: reduceMotion ? 250 : 1000,
+        closable: false,
+        autoClose: false
+      });
+      window.setTimeout(function () {
+        window.location.replace(result.data.next || '/dashboard');
+      }, reduceMotion ? 250 : 1000);
+    }).catch(function () {
+      errorBox.textContent = 'Unable to sign in. Please check your connection and try again.';
+      errorBox.classList.add('show');
+      if (btn) { btn.disabled = false; btn.innerHTML = btnHtml; }
+    });
+  });
+})();
+</script>
+</body>
+</html>

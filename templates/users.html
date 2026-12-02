@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block title %}Users{% endblock %}
+{% block topbar_title %}User Management{% endblock %}
+{% block topbar_subtitle %}Manage staff accounts — Captain only{% endblock %}
+
+{% block topbar_actions %}
+<a class="btn btn-primary btn-sm" href="{{ url_for('add_user') }}">
+  <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-plus"/></svg>Add user
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card ts-beam">
+  <div class="card-header bg-white fw-semibold d-flex align-items-center gap-2">
+    <svg class="ts-icon text-primary" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-gear"/></svg>
+    <span>Active accounts</span>
+    <span class="ms-auto badge text-bg-light border">{{ users|length }} user{{ 's' if users|length != 1 }}</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive ts-stack-wrap">
+      <table class="table table-hover mb-0 align-middle ts-stack">
+        <thead class="table-light">
+          <tr>
+            <th>Full name</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Created</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td data-label="Name">
+              <div class="d-flex align-items-center gap-2">
+                <div class="ts-avatar">{{ (u.full_name or u.username)[0]|upper }}</div>
+                <div>
+                  <div class="fw-semibold">{{ u.full_name or '—' }}</div>
+                  {% if u.id == session.get('user_id') %}
+                    <div class="small text-muted">You</div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td class="text-muted small fw-semibold" data-label="Username">{{ u.username }}</td>
+            <td data-label="Role">
+              {% if u.role == 'captain' %}
+                <span class="badge" style="background:#1a237e;">Captain</span>
+              {% elif u.role == 'secretary' %}
+                <span class="badge" style="background:#0277bd;">Secretary</span>
+              {% else %}
+                <span class="badge text-bg-secondary">{{ u.role|capitalize }}</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small" data-label="Created">{{ u.created_at|pht('%b %d, %Y') if u.created_at else '-' }}</td>
+            <td class="text-end ts-stack-actions" data-label="Actions">
+              <div class="d-flex justify-content-end gap-1">
+                <a href="{{ url_for('edit_user', token=enc_id(u.id)) }}" class="btn btn-sm btn-outline-primary">
+                  <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-pen"/></svg>Edit
+                </a>
+                {% if u.id != session.get('user_id') %}
+                <button class="btn btn-sm btn-outline-danger"
+                        onclick="openDeactivate('{{ enc_id(u.id) }}', '{{ u.full_name or u.username }}')">
+                  <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-slash"/></svg>Deactivate
+                </button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="text-center text-muted py-4">No users found.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Deactivate confirmation modal with password gate -->
+<div class="modal fade" id="deactivateModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:16px;overflow:hidden;">
+      <div class="modal-header border-0 pb-0" style="background:#fff3f3;">
+        <div class="d-flex align-items-center gap-2">
+          <div style="width:38px;height:38px;border-radius:10px;background:#fde8e8;display:flex;align-items:center;justify-content:center;">
+            <svg class="ts-icon text-danger" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-slash"/></svg>
+          </div>
+          <div>
+            <div class="fw-bold" style="font-size:.95rem;color:#b91c1c;">Deactivate Account</div>
+            <div class="text-muted" style="font-size:.78rem;" id="deactivateSubtitle"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="deactivateForm" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body pt-3">
+          <div class="alert alert-warning border-0 py-2 px-3" style="border-radius:10px;font-size:.82rem;">
+            <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-triangle-exclamation"/></svg>
+            This user will no longer be able to log in.
+          </div>
+          <label class="form-label fw-bold mt-2" for="deactivatePassword" style="font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;">
+            <svg class="ts-icon me-1 text-danger" width="1em" height="1em" aria-hidden="true"><use href="#icon-lock"/></svg>Your password to confirm
+          </label>
+          <input type="password" name="confirm_password" class="form-control" id="deactivatePassword"
+                 aria-label="Your current password" placeholder="Enter your current password" required autocomplete="current-password">
+          <div class="text-muted mt-2" style="font-size:.75rem;">
+            <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-shield-halved"/></svg>Re-authentication required for all account changes.
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-danger btn-sm">
+            <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-user-slash"/></svg>Yes, deactivate
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<style>
+.ts-avatar {
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,#1a237e,#1565c0);
+  color:#fff;font-weight:800;font-size:.85rem;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openDeactivate(token, name) {
+  document.getElementById('deactivateSubtitle').textContent = name;
+  document.getElementById('deactivateForm').action = `/users/deactivate/${token}`;
+  document.querySelector('#deactivateModal input[name="confirm_password"]').value = '';
+  new bootstrap.Modal(document.getElementById('deactivateModal')).show();
+}
+</script>
+{% endblock %}

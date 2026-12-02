@@ -1,0 +1,97 @@
+{# Reusable severity help: a small "?" button that opens a labeling guide. #}
+
+{% macro severity_help_button(target_id='severityGuideModal', label='How to label severity') -%}
+<button type="button" class="ts-help-btn" data-ts-help="#{{ target_id }}"
+        title="{{ label }}" aria-label="{{ label }}" aria-haspopup="dialog">
+  <svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-circle-question"/></svg>
+</button>
+{%- endmacro %}
+
+{% macro severity_modal(modal_id='severityGuideModal', interactive=false) -%}
+{% set levels = [
+  {
+    'name': 'Low',
+    'css': 'low',
+    'badge': 'success',
+    'title': 'Minor or nuisance — no immediate danger',
+    'desc': 'No injury, no weapon involved, and little or no property damage. The situation is stable.',
+    'examples': 'Noise disturbance, verbal dispute, lost item, curfew violation, minor misunderstanding.',
+    'action': 'Record the report and monitor. No urgent response is needed.'
+  },
+  {
+    'name': 'Medium',
+    'css': 'medium',
+    'badge': 'warning',
+    'title': 'Needs attention — not an emergency',
+    'desc': 'Minor injury, limited property damage, or a dispute that could escalate without follow-up.',
+    'examples': 'Petty theft, vandalism, shoving without injury, repeated noise complaint, unpaid debt dispute.',
+    'action': 'Assign a responder and follow up within the day. Monitor for escalation.'
+  },
+  {
+    'name': 'High',
+    'css': 'high',
+    'badge': 'warning',
+    'title': 'Serious — real risk of harm',
+    'desc': 'Injury, threats, a weapon is mentioned, domestic violence, or significant property damage.',
+    'examples': 'Physical assault, robbery, threats with a weapon, domestic violence, repeat offender.',
+    'action': 'Notify the duty official or responder right away. Coordinate with the police when needed.'
+  },
+  {
+    'name': 'Critical',
+    'css': 'critical',
+    'badge': 'danger',
+    'title': 'Emergency — life-threatening',
+    'desc': 'Violence in progress, serious injury, an armed person, fire, or immediate danger to life.',
+    'examples': 'Stabbing or shooting, armed threat, violence in progress, fire, medical emergency.',
+    'action': 'Call emergency services or the police immediately, then record the blotter. Do not delay for paperwork.'
+  }
+] %}
+<div class="modal fade" id="{{ modal_id }}" tabindex="-1" aria-labelledby="{{ modal_id }}Label" aria-hidden="true"
+     data-bs-backdrop="true" data-bs-keyboard="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <div class="h5 mb-1" id="{{ modal_id }}Label">How to label severity</div>
+          <div class="small text-muted">Pick the level that matches the immediate risk and harm.</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-3">
+          Severity tells responders how urgent a case is right now. It is separate from status
+          (Open, Ongoing, Resolved, Closed). When facts are unclear, choose the higher level and
+          explain what happened in the description.
+          {% if interactive %}Click a level below to apply it to this report, or click outside to close.{% endif %}
+        </p>
+        <div class="ts-sev-list">
+          {% for lv in levels %}
+          {% if interactive %}
+          <div class="ts-sev-item ts-sev-{{ lv.css }} ts-sev-pick" role="button" tabindex="0"
+               data-sev-value="{{ lv.name }}" aria-label="Use {{ lv.name }} severity">
+          {% else %}
+          <div class="ts-sev-item ts-sev-{{ lv.css }}">
+          {% endif %}
+            <div class="ts-sev-head">
+              <span class="ts-badge ts-badge-sev-{{ lv.css }}">{{ lv.name }}</span>
+              <span class="ts-sev-title">{{ lv.title }}</span>
+              {% if interactive %}<span class="ts-sev-pick-hint">Use</span>{% endif %}
+            </div>
+            <div class="ts-sev-desc">{{ lv.desc }}</div>
+            <div class="ts-sev-meta"><span class="fw-semibold">Examples:</span> {{ lv.examples }}</div>
+            <div class="ts-sev-meta"><span class="fw-semibold">What to do:</span> {{ lv.action }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="ts-warn-panel p-2 small mt-3">
+          <span class="fw-semibold">Reminder:</span> Severity is about immediate risk, not how serious the
+          case may become later. If new facts come in, edit the incident and update the severity.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>
+{%- endmacro %}

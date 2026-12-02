@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Edit User{% endblock %}
+{% block topbar_title %}Edit account{% endblock %}
+{% block topbar_subtitle %}Update name, username, role, or password{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:860px;">
+  <div class="card-header bg-white d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <div class="ts-avatar-lg">{{ (u.full_name or u.username)[0]|upper }}</div>
+      <div>
+        <div class="fw-semibold">{{ u.full_name or u.username }}</div>
+        <div class="text-muted small">@{{ u.username }} · {{ u.role|capitalize }}</div>
+      </div>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('users') }}">Back</a>
+  </div>
+
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="card-body">
+
+      <!-- Account info section -->
+      <div class="fw-semibold mb-3" style="font-size:.82rem;text-transform:uppercase;letter-spacing:.8px;color:var(--ts-muted);">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-id-card"/></svg> Account information
+      </div>
+      <div class="row g-3">
+        <div class="col-md-7">
+          <label class="form-label fw-semibold" for="ue_name">
+            Full name
+            <span class="ms-1 text-muted fw-normal small">(shown on dashboard &amp; reports)</span>
+          </label>
+          <input class="form-control" id="ue_name" name="full_name" value="{{ u.full_name or '' }}"
+                 placeholder="e.g., Cap. Juan Santos">
+          <div class="form-text">Use title prefix: Cap., Sec., Tnd., etc.</div>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label fw-semibold" for="ue_username">Username</label>
+          <div class="input-group">
+            <span class="input-group-text"><svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-at"/></svg></span>
+            <input class="form-control" id="ue_username" name="username" value="{{ u.username }}" required>
+          </div>
+          <div class="form-text">Must be unique across all accounts.</div>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label fw-semibold" for="ue_role">Role</label>
+          <select class="form-select" id="ue_role" name="role">
+            <option value="captain"   {% if u.role == 'captain'   %}selected{% endif %}>Captain</option>
+            <option value="secretary" {% if u.role == 'secretary' %}selected{% endif %}>Secretary</option>
+
+          </select>
+        </div>
+      </div>
+
+      <!-- Password change section -->
+      <hr class="my-4">
+      <div class="fw-semibold mb-3" style="font-size:.82rem;text-transform:uppercase;letter-spacing:.8px;color:var(--ts-muted);">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-key"/></svg> Change password
+        <span class="ms-2 badge text-bg-light border fw-normal" style="font-size:.72rem;text-transform:none;letter-spacing:0;">optional — leave blank to keep current</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold" for="np">New password</label>
+          <div class="input-group">
+            <input class="form-control" type="password" name="new_password" id="np"
+                   minlength="10" placeholder="Leave blank to keep unchanged" autocomplete="new-password">
+            <button type="button" class="btn btn-outline-secondary" onclick="toggleVis('np','npi')"
+                    aria-label="Show or hide new password">
+              <svg class="ts-icon" id="npi" width="1em" height="1em" aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+          <div class="form-text">Minimum 10 characters if changing. Use 12+ for Captain accounts.</div>
+        </div>
+      </div>
+
+      <!-- Security gate -->
+      <hr class="my-4">
+      <div class="d-flex align-items-start gap-3 p-3 rounded-3 ts-soft-panel">
+        <div class="icon-frame" style="width:40px;height:40px;margin-top:2px;">
+          <svg class="ts-icon text-primary fs-5" width="1em" height="1em" aria-hidden="true"><use href="#icon-shield-halved"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div class="fw-bold mb-1">Security verification</div>
+          <div class="text-muted mb-3" style="font-size:.83rem;">
+            To protect account integrity, enter <strong>your own (Captain's) current password</strong> to authorize this change.
+            No changes will be saved if authentication fails.
+          </div>
+          <div class="input-group" style="max-width:340px;">
+            <span class="input-group-text"><svg class="ts-icon" width="1em" height="1em" aria-hidden="true"><use href="#icon-lock"/></svg></span>
+            <input type="password" name="confirm_password" class="form-control" id="cp"
+                   placeholder="Your current password" aria-label="Your current password" required autocomplete="current-password">
+            <button type="button" class="btn btn-outline-secondary" onclick="toggleVis('cp','cpi')"
+                    aria-label="Show or hide current password">
+              <svg class="ts-icon" id="cpi" width="1em" height="1em" aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+          <div class="mt-2" style="font-size:.75rem;color:var(--ts-muted);">
+            <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-circle-info"/></svg>All account modifications are logged in the Audit Trail.
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-end gap-2">
+      <a class="btn btn-outline-secondary" href="{{ url_for('users') }}">Cancel</a>
+      <button class="btn btn-primary" type="submit">
+        <svg class="ts-icon me-1" width="1em" height="1em" aria-hidden="true"><use href="#icon-floppy-disk"/></svg>Save changes
+      </button>
+    </div>
+  </form>
+</div>
+
+<style>
+.ts-avatar-lg {
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,#1a237e,#1565c0);
+  color:#fff;font-weight:800;font-size:1.1rem;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleVis(inputId, iconId) {
+  const inp = document.getElementById(inputId), ic = document.getElementById(iconId);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  ic.querySelector('use').setAttribute('href', inp.type === 'password' ? '#icon-eye' : '#icon-eye-slash');
+}
+</script>
+{% endblock %}

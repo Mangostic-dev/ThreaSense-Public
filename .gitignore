@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+*.pyo
+
+# Local data, keys, and backups
+instance/
+*.db
+*.db-wal
+*.db-shm
+*.env
+.env
+.env.*
+!.env.example
+secrets.env
+*.key
+.dev_fernet.key*
+backups/
+bundles/
+*.tsb
+bundle_restore*/
+
+# Environments and tooling
+venv/
+.venv/
+.idea/
+.vscode/
+.pytest_cache/
+*.log
+.DS_Store
