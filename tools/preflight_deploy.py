@@ -47,7 +47,7 @@ try:
 except Exception:  # pragma: no cover
     check_password_hash = None  # type: ignore[assignment]
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 TABLES = ("incident", "resident", "user", "audit_log")
 LEGACY_PASSWORDS = ("admin123", "sec123")
 

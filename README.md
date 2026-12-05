@@ -73,7 +73,7 @@ flowchart LR
     Routes --> CSV["CSV import / export"]
     Routes --> Forecast["Offline forecasting<br/>forecasting.py"]
     Forecast --> SQLite
-    Backup["backup.py / collect_bundle.py"] --> SQLite
+    Backup["backup.py / tools/collect_bundle.py"] --> SQLite
     PDF --> Staff
     CSV --> Staff
 ```
@@ -86,9 +86,9 @@ flowchart LR
 | `forecasting.py` | Offline scikit-learn forecaster with rolling-origin backtest and rule-based fallback |
 | `threasecrets.py` | Resolves `SECRET_KEY` and `ENCRYPTION_KEY`; generates a protected `secrets.env` on first run |
 | `backup.py` | Consistent SQLite snapshots using SQLite's backup API |
-| `collect_bundle.py` | Passphrase-sealed monthly collection bundle (database + optional secrets) |
-| `decrypt_export.py` | Restores a bundle and exports readable CSV |
-| `preflight_deploy.py` | Read-only deployment readiness checks |
+| `tools/collect_bundle.py` | Passphrase-sealed monthly collection bundle (database + optional secrets) |
+| `tools/decrypt_export.py` | Restores a bundle and exports readable CSV |
+| `tools/preflight_deploy.py` | Read-only deployment readiness checks |
 | `templates/` | Jinja2 pages for dashboard, residents, incidents, users, audit, reports |
 | `static/` | CSS, JavaScript, icons, logos, and vendored frontend libraries |
 
@@ -357,15 +357,15 @@ The test harnesses use isolated temporary databases and never touch a live
 installation.
 
 ```bash
-python smoke_test.py
-python security_test.py
-python redteam_test.py
-python forecasting_test.py
-python bundle_test.py
-python preflight_deploy.py --strict
+python tests/smoke_test.py
+python tests/security_test.py
+python tests/redteam_test.py
+python tests/forecasting_test.py
+python tests/bundle_test.py
+python tools/preflight_deploy.py --strict
 ```
 
-`preflight_deploy.py --strict` is a production readiness gate. It deliberately
+`tools/preflight_deploy.py --strict` is a production readiness gate. It deliberately
 flags demo data, so run it against a clean production install, not an evaluator
 demo database.
 
@@ -373,24 +373,37 @@ demo database.
 
 ```text
 .
-├── app.py                  # Flask application, models, routes, PDF report
-├── forecasting.py          # Offline ML forecasting + rule-based fallback
-├── threasecrets.py         # Secret loading and first-run key generation
-├── backup.py               # SQLite backup helper
-├── collect_bundle.py       # Passphrase-sealed monthly collection bundle
-├── decrypt_export.py       # Bundle restore + CSV export
-├── preflight_deploy.py     # Read-only deployment readiness checks
-├── smoke_test.py           # Functional test suite
-├── security_test.py        # Security test harness
-├── redteam_test.py         # Offline adversarial regression suite
-├── forecasting_test.py     # Forecasting tests
-├── bundle_test.py          # Bundle sealing/restore tests
-├── templates/              # Jinja2 pages
-├── static/                 # CSS, JS, icons, logos, vendored libraries
-├── DEPLOYMENT.md           # Deployment, backup, and operations guide
-├── SECURITY_HARDENING.md   # Hardening checklist
-├── MODEL_CARD.md           # Forecasting model documentation
-└── SYSTEM_OBJECTIVES.md    # Requirements-to-implementation mapping
+|-- app.py                  # Flask application, models, routes, PDF report
+|-- forecasting.py          # Offline ML forecasting + rule-based fallback
+|-- threasecrets.py         # Secret loading and first-run key generation
+|-- backup.py               # SQLite backup helper
+|-- open_browser.py         # Opens the browser when the server is ready
+|-- wsgi.py                 # WSGI entry point
+|-- requirements.txt        # Pinned dependencies
+|-- Procfile                # PaaS process definition
+|-- START.bat               # One-click Windows launcher
+|-- harden_deploy.ps1       # NTFS/ACL hardening for a deployed PC
+|-- .env.example            # Reference environment variables (not auto-loaded)
+|-- LICENSE                 # Apache License 2.0
+|-- SECURITY.md             # Security disclosure policy
+|-- docs/                   # Deployment, security, model and requirements docs
+|   |-- DEPLOYMENT.md
+|   |-- SECURITY_HARDENING.md
+|   |-- MODEL_CARD.md
+|   `-- SYSTEM_OBJECTIVES.md
+|-- tests/                  # Functional, security and model test harnesses
+|   |-- smoke_test.py
+|   |-- security_test.py
+|   |-- redteam_test.py
+|   |-- forecasting_test.py
+|   `-- bundle_test.py
+|-- tools/                  # Admin, bundle and preflight utilities
+|   |-- collect_bundle.py
+|   |-- decrypt_export.py
+|   |-- preflight_deploy.py
+|   `-- seed_full_records.py
+|-- templates/              # Jinja2 pages
+`-- static/                 # CSS, JS, icons, logos, vendored libraries
 ```
 
 ## Known limitations
@@ -407,7 +420,7 @@ demo database.
   and placeholder seal. Real deployments must configure their own identity and
   replace the placeholder seal.
 - **SQLite backups.** Backups are plain SQLite files unless the operator seals
-  them with `collect_bundle.py` or stores them on an encrypted volume.
+  them with `tools/collect_bundle.py` or stores them on an encrypted volume.
 - **Demo data is synthetic.** The optional demo dataset is for training and
   evaluation only, not a real barangay baseline.
 

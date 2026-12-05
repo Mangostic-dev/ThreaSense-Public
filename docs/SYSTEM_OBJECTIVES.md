@@ -22,10 +22,10 @@ verification evidence, and the evaluation instruments needed for ISO/IEC
 | 6 | Role-based access control | Captain / Secretary roles; server-side decorators on every sensitive route; users and audit log restricted to Captain; deactivation enforced per request | `app.py` (`login_required`, `role_required`), `templates/users.html` | Smoke test: secretary is denied Users, Audit, user deactivation, and resident deactivation |
 | 7 | Appropriate web technologies | Flask 3 + SQLAlchemy + SQLite backend; Jinja2/Bootstrap 5/Chart.js front-end; waitress/gunicorn deployment; local assets for offline use | `app.py`, `requirements.txt`, `wsgi.py`, `Procfile` | Smoke test plus live waitress run |
 | 8 | Security mechanisms | PBKDF2/scrypt password hashing, Fernet encryption for PII, HttpOnly + SameSite cookies, CSRF tokens on all POST forms, security headers, parameterized ORM queries, audit trail | `app.py`, `templates/*.html` | Smoke test: CSRF token rendered and enforced, headers present, PII encrypted at rest |
-| 9 | Functional and user acceptance testing | Re-runnable automated functional suite plus manual UAT script in this document | `smoke_test.py`, `forecasting_test.py`, this document | **248 passed, 0 warnings, 0 failed**; forecasting suite **57/57** |
+| 9 | Functional and user acceptance testing | Re-runnable automated functional suite plus manual UAT script in this document | `tests/smoke_test.py`, `tests/forecasting_test.py`, this document | **248 passed, 0 warnings, 0 failed**; forecasting suite **57/57** |
 | 10 | ISO/IEC 25010:2023 and TAM evaluation | Evaluation instrument outline and scoring guide in sections 4–5 | this document | Ready for IT-expert and end-user evaluation |
 | 11 | Barangay implementation | Deployment guide, backup/restore procedure, startup scripts, role and password guidance | `DEPLOYMENT.md`, `START.bat`, `backup.py` | Deployment instructions complete; first-run passwords are generated per install, then changed by the operator |
-| 12 | AI-powered threat forecasting | Offline scikit-learn model trained on complete local monthly purok history; rolling-origin backtest selects Ridge Regression or Random Forest and compares against persistence/rolling/purok/global baselines; forecast-month count/score/level per purok with empirical 80% ranges, data-quality flags, confidence, skill score, hotspot, dashboard/analytics/PDF output, and rule-based fallback | `forecasting.py`, `forecasting_test.py`, `MODEL_CARD.md` | Forecasting suite 57/57; smoke test renders ML card, ranges, baseline, cutoff, and fallback; security test confirms no PII fields and graceful degradation |
+| 12 | AI-powered threat forecasting | Offline scikit-learn model trained on complete local monthly purok history; rolling-origin backtest selects Ridge Regression or Random Forest and compares against persistence/rolling/purok/global baselines; forecast-month count/score/level per purok with empirical 80% ranges, data-quality flags, confidence, skill score, hotspot, dashboard/analytics/PDF output, and rule-based fallback | `forecasting.py`, `tests/forecasting_test.py`, `MODEL_CARD.md` | Forecasting suite 57/57; smoke test renders ML card, ranges, baseline, cutoff, and fallback; security test confirms no PII fields and graceful degradation |
 
 ---
 
@@ -45,13 +45,13 @@ verification evidence, and the evaluation instruments needed for ISO/IEC
 | Data integrity | SQLite WAL, foreign keys, busy timeout, integrity checks, startup key validation, automatic backups |
 | Input validation | Server-side whitelists for roles, severities, statuses, puroks; age range checks; blank-name/type rejection; CSV formula-injection neutralisation |
 | Production-safe seeding | Sample residents/incidents are opt-in via `THREASENSE_SEED_DEMO`; fresh production installs start empty |
-| Deployment verification | `preflight_deploy.py` (read-only readiness checks) and `redteam_test.py` (118 offline adversarial regression checks) with no cloud AI or data egress |
+| Deployment verification | `tools/preflight_deploy.py` (read-only readiness checks) and `tests/redteam_test.py` (118 offline adversarial regression checks) with no cloud AI or data egress |
 
 **Deployment action still required:** record the random `admin` / `secretary`
 first-run passwords printed once on the console, then change both after the
 first sign-in. Alternatively supply `THREASENSE_ADMIN_PASSWORD` and
 `THREASENSE_SECRETARY_PASSWORD` before the very first start. Before turnover,
-clear every FAIL from `python preflight_deploy.py --strict` and follow the
+clear every FAIL from `python tools/preflight_deploy.py --strict` and follow the
 clean-copy checklist in `SECURITY_HARDENING.md`.
 
 ---
@@ -59,8 +59,8 @@ clean-copy checklist in `SECURITY_HARDENING.md`.
 ## 3. Functional test evidence
 
 ```bat
-python smoke_test.py
-python smoke_test.py --verbose
+python tests/smoke_test.py
+python tests/smoke_test.py --verbose
 ```
 
 - Runs against a throwaway copy when `instance/threaSense.db` exists, or creates
@@ -68,29 +68,29 @@ python smoke_test.py --verbose
   modified.
 - Covers anonymous access, both accounts, every route, role enforcement, incident/resident/user CRUD, household rules, CSV import/export, PDF, audit trail, validation, encryption, CSRF, and database integrity.
 - Expected result: `EXIT=0`, `248 passed, 0 warnings, 0 failed`.
-- Run `python security_test.py --verbose` for the security/penetration harness. It
+- Run `python tests/security_test.py --verbose` for the security/penetration harness. It
   seeds a fresh temp database and checks headers, auth throttling, password
   policy, CSRF, RBAC, IDOR, injection, uploads, session invalidation, encryption,
   and caching. Expected result: `89 PASS, 0 VULN, 1 INFO`; the INFO item records
   that HSTS is off in the default plain-HTTP configuration.
-- Run `python redteam_test.py --verbose` for the offline adversarial suite. It
+- Run `python tests/redteam_test.py --verbose` for the offline adversarial suite. It
   covers anonymous attack surface, authentication/session attacks, role
   separation, token tampering, CSRF, SQLi, stored XSS, template/CSV injection,
   uploads, headers, cryptography, backup/restore, hygiene, and the production
   demo-data gate. Expected result: `120 PASS, 0 VULN, 1 INFO`.
-- Run `python preflight_deploy.py --strict` before turnover. It is read-only and
+- Run `python tools/preflight_deploy.py --strict` before turnover. It is read-only and
   checks the live database, every backup snapshot, the secrets file/ACL, debug
   mode, LAN/TLS exposure, backup freshness/encryption, and git hygiene. On the
   current working copy it correctly flags demo rows and pre-rotation backups;
   clear those findings using `SECURITY_HARDENING.md`.
-- Run `python forecasting_test.py --verbose` for the model contract: level bands,
+- Run `python tests/forecasting_test.py --verbose` for the model contract: level bands,
   empty/short-history fallbacks, missing-library fallback, purok coverage,
   non-negative and coherent predictions, barangay-level aggregation,
   complete-month cutoff, PHT timezone handling, baseline/skill gating,
   prediction ranges, reporting gaps, seasonality gate, caching, determinism,
   unknown-zone filtering, and a source scan proving no PII field is referenced.
   Expected result: `57 passed, 0 warnings, 0 failed`.
-- `smoke_test.py` also covers the ML dashboard card, analytics table, forecast
+- `tests/smoke_test.py` also covers the ML dashboard card, analytics table, forecast
   ranges, baseline, cutoff, privacy disclaimer, and PDF rendering, so a separate
   live HTTP pass is not required.
 - Model design, metrics, limitations, and ethical guidance are documented in
@@ -234,7 +234,7 @@ ask for the top three strengths and the top three improvements.
 4. Record the random `admin` and `secretary` first-run passwords printed on the
    console, sign in, and change both immediately.
 5. Create individual accounts for staff; do not share the Captain account.
-6. Run `python smoke_test.py` and keep the result as acceptance evidence.
+6. Run `python tests/smoke_test.py` and keep the result as acceptance evidence.
 7. Run the UAT script with representative users and archive the signed forms.
 8. Schedule `backup.py` and store copies on a separate drive.
 9. Conduct the ISO/IEC 25010:2023 and TAM evaluations after the pilot period.

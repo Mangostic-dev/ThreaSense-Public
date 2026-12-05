@@ -264,9 +264,9 @@ because the model is unavailable.
 - **No new endpoints.** Forecasts are rendered inside already-authenticated
   pages and the PDF report; the model is not exposed as a public API.
 - **Read-only.** Forecasting never writes to the database.
-- **Test evidence.** `forecasting_test.py` covers the timezone, complete-month,
+- **Test evidence.** `tests/forecasting_test.py` covers the timezone, complete-month,
   baseline, range, gap, coherence, cache, and seasonality rules;
-  `security_test.py` asserts the forecasting path references no PII fields and
+  `tests/security_test.py` asserts the forecasting path references no PII fields and
   that rendering still works when the ML libraries are missing.
 
 ---
@@ -322,9 +322,9 @@ because the model is unavailable.
 | Task | Action |
 |---|---|
 | Install dependencies | `pip install -r requirements.txt` (includes `numpy`, `scipy`, `scikit-learn`) |
-| Check the model | `python forecasting_test.py` |
-| Check full app | `python smoke_test.py` |
-| Check security | `python security_test.py` |
+| Check the model | `python tests/forecasting_test.py` |
+| Check full app | `python tests/smoke_test.py` |
+| Check security | `python tests/security_test.py` |
 | Dependency audit | `python -m pip_audit -r requirements.txt` |
 | Retrain | Automatic on page load; cached until a complete month's data changes or the month rolls over |
 | Monitor | Watch `skill_score`, `reliable`, the backtest MAE, and confidence in the UI/PDF |
@@ -349,9 +349,9 @@ In those cases, use the rule-based 30-day indicator and field reports instead.
 
 ```bat
 cd ThreaSense-Public
-python forecasting_test.py --verbose
-python smoke_test.py --verbose
-python security_test.py --verbose
+python tests/forecasting_test.py --verbose
+python tests/smoke_test.py --verbose
+python tests/security_test.py --verbose
 ```
 
 The model can also be inspected directly:

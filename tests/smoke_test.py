@@ -29,7 +29,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from collections import Counter
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 SOURCE_DB = Path(os.environ.get("THREASENSE_DB_PATH") or (BASE_DIR / "instance" / "threaSense.db"))
 
 VERBOSE = "--verbose" in sys.argv

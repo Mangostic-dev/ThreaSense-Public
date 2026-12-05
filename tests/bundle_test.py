@@ -25,10 +25,14 @@ from pathlib import Path
 
 from cryptography.fernet import Fernet
 
+BASE = Path(__file__).resolve().parents[1]
+for _path in (str(BASE), str(BASE / "tools")):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
 import collect_bundle as cb
 
 VERBOSE = "--verbose" in sys.argv
-BASE = Path(__file__).resolve().parent
 PASSPHRASE = "correct horse battery staple"
 FAST_KDF = {"name": "scrypt", "n": 2 ** 12, "r": 8, "p": 1}
 RESULTS: list[tuple[str, str, str]] = []
@@ -212,7 +216,7 @@ def main() -> int:
         env = dict(os.environ)
         env[cb.PASSPHRASE_ENV] = PASSPHRASE
         create = subprocess.run(
-            [sys.executable, str(BASE / "collect_bundle.py"), "create",
+            [sys.executable, str(BASE / "tools" / "collect_bundle.py"), "create",
              "--db", str(db_path), "--secrets", str(secrets_path),
              "--out", str(cli_out)],
             capture_output=True, text=True, env=env, timeout=120)
@@ -222,7 +226,7 @@ def main() -> int:
               str([p.name for p in cli_bundles]))
         if cli_bundles:
             verify = subprocess.run(
-                [sys.executable, str(BASE / "collect_bundle.py"), "verify",
+                [sys.executable, str(BASE / "tools" / "collect_bundle.py"), "verify",
                  "--bundle", str(cli_bundles[0])],
                 capture_output=True, text=True, env=env, timeout=120)
             check("CLI verify exits 0", verify.returncode == 0,
@@ -232,7 +236,7 @@ def main() -> int:
 
             cli_restore = tmp_root / "cli-restore"
             unpack = subprocess.run(
-                [sys.executable, str(BASE / "collect_bundle.py"), "unpack",
+                [sys.executable, str(BASE / "tools" / "collect_bundle.py"), "unpack",
                  "--bundle", str(cli_bundles[0]), "--out", str(cli_restore)],
                 capture_output=True, text=True, env=env, timeout=120)
             check("CLI unpack exits 0", unpack.returncode == 0,
@@ -243,7 +247,7 @@ def main() -> int:
             bad_env = dict(env)
             bad_env[cb.PASSPHRASE_ENV] = "definitely wrong passphrase"
             bad = subprocess.run(
-                [sys.executable, str(BASE / "collect_bundle.py"), "verify",
+                [sys.executable, str(BASE / "tools" / "collect_bundle.py"), "verify",
                  "--bundle", str(cli_bundles[0])],
                 capture_output=True, text=True, env=bad_env, timeout=120)
             check("CLI wrong passphrase exits 1", bad.returncode == 1,

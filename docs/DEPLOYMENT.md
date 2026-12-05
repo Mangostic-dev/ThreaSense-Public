@@ -121,7 +121,7 @@ scikit-learn, the app still starts and shows “Machine-learning forecast
 unavailable” with the rule-based card intact. The full model description,
 metrics, limitations, and ethical notes are in `MODEL_CARD.md`.
 
-Run `python forecasting_test.py` after deployment to confirm the model and its
+Run `python tests/forecasting_test.py` after deployment to confirm the model and its
 fallback paths on that machine.
 
 ---
@@ -205,12 +205,12 @@ regression net. Neither script sends data anywhere, and neither modifies the liv
 database.
 
 ```powershell
-python preflight_deploy.py          # read-only deployment readiness check
-python preflight_deploy.py --strict # WARN also blocks turnover
-python redteam_test.py              # 118 adversarial checks, exit 0 = no VULN
+python tools/preflight_deploy.py          # read-only deployment readiness check
+python tools/preflight_deploy.py --strict # WARN also blocks turnover
+python tests/redteam_test.py              # 118 adversarial checks, exit 0 = no VULN
 ```
 
-`preflight_deploy.py` checks for:
+`tools/preflight_deploy.py` checks for:
 
 - accounts and old backups that still accept `admin123` / `sec123`
 - leftover demo residents or incidents
@@ -275,7 +275,7 @@ the retired default passwords.
 
 ### Monthly collection bundle (passphrase-sealed)
 
-`collect_bundle.py` packages one month of records into a single `.tsb` file that
+`tools/collect_bundle.py` packages one month of records into a single `.tsb` file that
 can be carried on a USB drive and opened on another PC with a passphrase. It is
 the supported way to take data off-site without copying a bare database that
 nobody can decrypt.
@@ -288,26 +288,26 @@ passphrase with **scrypt**. No 7-Zip installation is required.
 Create it on the barangay PC (prompts twice for the passphrase):
 
 ```bat
-python collect_bundle.py create --out E:\ThreaSenseBundles
+python tools/collect_bundle.py create --out E:\ThreaSenseBundles
 ```
 
 Check it before it leaves the building:
 
 ```bat
-python collect_bundle.py verify --bundle E:\ThreaSenseBundles\threaSense-bundle-YYYYMMDD_HHMMSS.tsb
+python tools/collect_bundle.py verify --bundle E:\ThreaSenseBundles\threaSense-bundle-YYYYMMDD_HHMMSS.tsb
 ```
 
 Open it on your desktop:
 
 ```bat
-python collect_bundle.py unpack --bundle E:\ThreaSenseBundles\threaSense-bundle-....tsb --out D:\Restore\2026-11
+python tools/collect_bundle.py unpack --bundle E:\ThreaSenseBundles\threaSense-bundle-....tsb --out D:\Restore\2026-11
 ```
 
 That folder then contains `threaSense.db`, `secrets.env`, and `manifest.json`.
 To read the data without restoring anything:
 
 ```bat
-python decrypt_export.py --db D:\Restore\2026-11\threaSense.db --secrets D:\Restore\2026-11\secrets.env --out D:\Restore\2026-11\csv
+python tools/decrypt_export.py --db D:\Restore\2026-11\threaSense.db --secrets D:\Restore\2026-11\secrets.env --out D:\Restore\2026-11\csv
 ```
 
 Operational rules:
@@ -363,15 +363,15 @@ Run these once on the barangay PC:
 - [ ] Filing an incident produces the next `BLT-<year>-####` number.
 - [ ] `instance\threaSense.db-wal` appears while running (WAL active).
 - [ ] `python backup.py` reports `OK` and the snapshot opens.
-- [ ] `python collect_bundle.py create --out <USB>` reports `OK`, and `verify`
+- [ ] `python tools/collect_bundle.py create --out <USB>` reports `OK`, and `verify`
       on the new `.tsb` reports **VERIFIED**.
 - [ ] The same bundle was unpacked once on the receiving PC, and
-      `decrypt_export.py` produced readable names from it.
+      `tools/decrypt_export.py` produced readable names from it.
 - [ ] The bundle passphrase is stored separately from the bundles, and the USB
       holding them is encrypted or kept in a locked cabinet.
-- [ ] `python preflight_deploy.py --strict` reports **0 FAIL** (and no accepted
+- [ ] `python tools/preflight_deploy.py --strict` reports **0 FAIL** (and no accepted
       WARN under strict).
-- [ ] `python redteam_test.py` reports **0 VULN**.
+- [ ] `python tests/redteam_test.py` reports **0 VULN**.
 - [ ] The clean copy contains no `instance/`, `backups/`, `*.db`, `*.env`, or
       `*.key` files.
 - [ ] Demo data is absent unless this is an explicitly labelled training install.
@@ -443,7 +443,7 @@ forms or use in barangay correspondence.
   file and secrets would be lost on redeploy. The included `Procfile` is for a
   Linux host with a persistent disk only.
 - **`ENCRYPTION_KEY` loss = data loss.** There is no recovery path by design.
-- **Internal security testing only.** `security_test.py` and `redteam_test.py`
+- **Internal security testing only.** `tests/security_test.py` and `tests/redteam_test.py`
   are internal grey-box suites, not a third-party certification. They can share
   the developer's blind spots. No system is guaranteed vulnerability-free.
 - **Backups are not encrypted by the app.** Use BitLocker or an AES-256 archive;

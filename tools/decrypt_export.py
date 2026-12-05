@@ -36,7 +36,7 @@ from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parents[1]
 
 ENCRYPTED_COLUMNS = {
     "description", "complainant", "complainant_address", "complainant_contact",

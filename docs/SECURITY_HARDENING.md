@@ -19,8 +19,8 @@ barangay PC.
 
 | File | Purpose |
 |---|---|
-| `redteam_test.py` | Offline adversarial regression suite against a throwaway database. Codifies the useful parts of an AI red-team methodology without using a cloud model. |
-| `preflight_deploy.py` | Read-only deployment readiness check. Finds default passwords in old backups, leftover demo data, debug mode, secrets-file problems, plain-HTTP LAN exposure, and missing post-rotation backups. |
+| `tests/redteam_test.py` | Offline adversarial regression suite against a throwaway database. Codifies the useful parts of an AI red-team methodology without using a cloud model. |
+| `tools/preflight_deploy.py` | Read-only deployment readiness check. Finds default passwords in old backups, leftover demo data, debug mode, secrets-file problems, plain-HTTP LAN exposure, and missing post-rotation backups. |
 | `THREASENSE_SEED_DEMO` gate in `app.py` | Fresh installs no longer create 30 sample residents and 28 sample incidents by default. Demo data is opt-in only. |
 | `SECURITY_HARDENING.md` | This clean-copy and turnover checklist. |
 
@@ -30,15 +30,15 @@ it read-only. Tests create their own temp databases.
 ### Commands
 
 ```powershell
-python redteam_test.py            # 118 checks, exit 0 = no VULN found
-python redteam_test.py --verbose  # print every passing check
-python preflight_deploy.py        # read-only readiness report
-python preflight_deploy.py --strict
-python preflight_deploy.py --json
-python preflight_deploy.py --skip-backups   # fast live-system check
+python tests/redteam_test.py            # 118 checks, exit 0 = no VULN found
+python tests/redteam_test.py --verbose  # print every passing check
+python tools/preflight_deploy.py        # read-only readiness report
+python tools/preflight_deploy.py --strict
+python tools/preflight_deploy.py --json
+python tools/preflight_deploy.py --skip-backups   # fast live-system check
 ```
 
-Exit codes for `preflight_deploy.py`:
+Exit codes for `tools/preflight_deploy.py`:
 
 | Code | Meaning |
 |---|---|
@@ -74,8 +74,8 @@ $env:THREASENSE_SEED_DEMO = "1"
 python app.py
 ```
 
-`security_test.py` and `redteam_test.py` set the variable themselves because
-their authorization checks need reference records. `smoke_test.py` sets it only
+`tests/security_test.py` and `tests/redteam_test.py` set the variable themselves because
+their authorization checks need reference records. `tests/smoke_test.py` sets it only
 as a fallback when it cannot copy a live database.
 
 To verify the gate yourself:
@@ -147,7 +147,7 @@ Copy `wheelhouse\` with the app, then install without network access:
 py -3 -m pip install --no-index --find-links D:\ThreaSense\wheelhouse -r D:\ThreaSense\requirements.txt
 ```
 
-Keep `requirements.txt` fully pinned. `preflight_deploy.py` fails if a
+Keep `requirements.txt` fully pinned. `tools/preflight_deploy.py` fails if a
 requirement is unpinned, because an unpinned rebuild is not reproducible.
 
 ---
@@ -166,7 +166,7 @@ requirement is unpinned, because an unpinned rebuild is not reproducible.
 4. Keep at least one active Captain; the app refuses to demote the last one.
 5. Confirm the old defaults are rejected:
    ```powershell
-   python preflight_deploy.py --skip-backups
+   python tools/preflight_deploy.py --skip-backups
    ```
    The live database must pass `no account still uses a legacy default password`.
 
@@ -243,7 +243,7 @@ barangay LAN can reach the app. That is convenient and risky.
   python -m pip_audit -r requirements.txt
   ```
 
-`preflight_deploy.py` reports plain-HTTP LAN exposure as WARN. Under
+`tools/preflight_deploy.py` reports plain-HTTP LAN exposure as WARN. Under
 `--strict`, it blocks turnover.
 
 ---
@@ -280,7 +280,7 @@ does **not** encrypt the snapshot file.
    ```
    Confirm the row counts and that resident names decrypt.
 
-`preflight_deploy.py` fails if any backup still accepts a legacy default
+`tools/preflight_deploy.py` fails if any backup still accepts a legacy default
 password, contains demo residents, is corrupt, or if the newest backup is older
 than the last recorded password change.
 
@@ -308,14 +308,14 @@ defects.
 | LAN listener is plain HTTP on `0.0.0.0:5000` | WARN | TLS reverse proxy + `THREASENSE_HTTPS=1`, or firewall to trusted devices. |
 | Backups are inside the install folder | WARN | Exclude `backups/` from the clean copy; keep an encrypted off-box copy. |
 
-Clear the FAILs, rerun `python preflight_deploy.py --strict`, and keep the
+Clear the FAILs, rerun `python tools/preflight_deploy.py --strict`, and keep the
 output with the turnover records.
 
 ---
 
 ## 9. What the red-team suite covers
 
-`redteam_test.py` runs 118 checks against a throwaway database. It is an
+`tests/redteam_test.py` runs 118 checks against a throwaway database. It is an
 adversarial regression suite, not a replacement for a third-party assessment.
 
 | Area | Examples |
@@ -350,7 +350,7 @@ Print this and tick each item.
       `Demo data skipped`.
 - [ ] First-run passwords recorded, then changed; individual staff accounts
       created.
-- [ ] `python preflight_deploy.py --strict` reports **0 FAIL** (and no accepted
+- [ ] `python tools/preflight_deploy.py --strict` reports **0 FAIL** (and no accepted
       WARN under strict).
 - [ ] Secrets file in `%PROGRAMDATA%\ThreaSense\secrets.env`, ACL hardened with
       `harden_deploy.ps1 -Apply`.
@@ -361,10 +361,10 @@ Print this and tick each item.
       off-box.
 - [ ] Pre-rotation backups and demo snapshots removed or quarantined.
 - [ ] Restore tested on a spare machine; encrypted names decrypt.
-- [ ] `python redteam_test.py` reports 0 VULN.
-- [ ] `python security_test.py` reports 0 VULN.
-- [ ] `python smoke_test.py` reports 0 failed.
-- [ ] `python forecasting_test.py` reports 0 failed.
+- [ ] `python tests/redteam_test.py` reports 0 VULN.
+- [ ] `python tests/security_test.py` reports 0 VULN.
+- [ ] `python tests/smoke_test.py` reports 0 failed.
+- [ ] `python tests/forecasting_test.py` reports 0 failed.
 - [ ] `python -m pip_audit -r requirements.txt` reports no known vulnerabilities.
 - [ ] Barangay staff trained on shared-PC hygiene, logout, and incident reporting.
 - [ ] Turnover evidence (preflight output, test summaries, backup manifest)
@@ -408,7 +408,7 @@ and possibly sample data to a cloud model, which conflicts with the requirement
 that resident data never leaves the barangay PC.
 
 The useful part — adversarial thinking, attack categories, and verification —
-is implemented locally in `redteam_test.py` and `preflight_deploy.py`. No
+is implemented locally in `tests/redteam_test.py` and `tools/preflight_deploy.py`. No
 offensive tooling is pointed at the live database, and no cloud AI is involved.
 
 ---

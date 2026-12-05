@@ -25,5 +25,6 @@ venv/
 .idea/
 .vscode/
 .pytest_cache/
+decrypted_export/
 *.log
 .DS_Store

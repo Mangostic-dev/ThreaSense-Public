@@ -31,7 +31,7 @@ import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 DB_PATH = Path(os.environ.get("THREASENSE_DB_PATH") or (BASE_DIR / "instance" / "threaSense.db")).resolve()
 
 # The dataset is a January-November 2026 exercise. Keeping the reference date

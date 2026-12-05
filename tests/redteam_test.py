@@ -38,7 +38,7 @@ import tempfile
 import traceback
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 VERBOSE = "--verbose" in sys.argv
 
 # ── Isolated environment BEFORE importing app.py ────────────────────────────

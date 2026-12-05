@@ -18,6 +18,10 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+BASE_DIR = Path(__file__).resolve().parents[1]
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
 import forecasting
 
 VERBOSE = "--verbose" in sys.argv
@@ -331,7 +335,7 @@ else:
 
 # ── Privacy guardrail ───────────────────────────────────────────────────────
 print("\n--- privacy guardrail " + "-" * 49)
-source = (Path(__file__).resolve().parent / "forecasting.py").read_text(
+source = (BASE_DIR / "forecasting.py").read_text(
     encoding="utf-8", errors="ignore").lower()
 pii = ("complainant", "respondent", "description", "contact", "address", "full_name")
 check("module references no personal-data fields",
